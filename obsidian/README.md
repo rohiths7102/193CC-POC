@@ -46,6 +46,7 @@ humans and AI agents (Claude Code, Cursor).
 - [[component-conventions]] — how to write & place components
 - [[html-semantics]] — semantic, accessible, SEO-correct markup rules
 - [[seo-metadata]] — metadata generation & bot detection
+- [[gallery]] — public albums, admin management, the lightbox, upload and video rules
 - [[components/animation-springs|Spring components catalog]]
 - [[components/common|Common components catalog]]
 - [[hooks]] — custom hooks catalog
@@ -56,6 +57,8 @@ humans and AI agents (Claude Code, Cursor).
 - [[api-architecture]] — `app/api` route-handler convention & secret handling
 - [[cms-payload]] — Payload CMS, installed per project into this Next app
 - [[database-supabase]] — Supabase Postgres: connections, keys, RLS, migrations
+- [[file-storage]] — where uploads live: Vercel Blob or disk, `StoredFile`, the three serving routes
+- [[activity-notifications]] — the admin Activity dashboard, cookieless website analytics, CSV exports, in-portal notifications
 - [[payments-stripe]] — real card payments: Stripe Checkout, the webhook, what is guarded, how to switch it on
 - [[integrity]] — **this project's real backend rules**: transactions and row locks, append-only ledger, stored sessions, password reset, rate limits, `yarn test:integrity`
 

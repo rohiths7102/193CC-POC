@@ -173,6 +173,10 @@ async function runJobs(): Promise<TickReport> {
     await db.session.deleteMany({ where: { expiresAt: { lt: now } } });
     await db.passwordReset.deleteMany({ where: { expiresAt: { lt: now } } });
     await db.rateLimit.deleteMany({ where: { resetAt: { lt: now } } });
+    // Retention: page views for 13 months (year-on-year comparison), read
+    // notifications for six.
+    await db.pageView.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 396 * 24 * 3600 * 1000) } } });
+    await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - 183 * 24 * 3600 * 1000) } } });
   } catch (e) { console.error("[tick] auth housekeeping", e); }
 
   // 8. Keep the assistant's knowledge in step with the site and live prices:

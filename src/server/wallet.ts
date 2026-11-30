@@ -3,6 +3,7 @@ import type { LedgerType, PayProvider } from "@prisma/client";
 import { db } from "./db";
 import { audit } from "./audit";
 import { sendMail } from "./mail";
+import { notify } from "./notify";
 import { atomic, lockUser, type AfterCommit, type Tx } from "./tx";
 
 /** Current wallet balance (pence) — sum of wallet-eligible ledger entries. */
@@ -110,6 +111,10 @@ async function evaluateThresholds(tx: Tx, after: AfterCommit, userId: string, tr
         after: { rule: rule.name, benefitKey: rule.benefitKey, creditedMinor: total },
       }, tx);
       if (user) {
+        after.push(() => notify(userId, {
+          kind: "membership", title: "Major Event benefit unlocked",
+          body: "You can now book your place at the House of Lords event.", href: "/portal/dashboard",
+        }));
         after.push(() => sendMail(
           user.email,
           "Major Event benefit unlocked",

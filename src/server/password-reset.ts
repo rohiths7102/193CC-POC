@@ -82,6 +82,9 @@ export async function resetPassword(token: string, newPassword: string): Promise
       data: { passwordHash, emailVerifiedAt: row.user.emailVerifiedAt ?? new Date() },
     });
     await tx.session.deleteMany({ where: { userId: row.userId } });
+    await tx.notification.create({
+      data: { userId: row.userId, kind: "account", title: "Your password was changed", body: "If this was not you, contact the membership office straight away." },
+    });
     await audit({
       actorId: row.userId, actorName: row.user.name, action: "auth.password_reset",
       entityType: "User", entityId: row.userId,

@@ -60,6 +60,100 @@ model User {
   leads             Lead[]
   sessions          Session[]
   passwordResets    PasswordReset[]
+  notifications     Notification[]
+}
+
+// Something a person should know about, shown in their portal (the bell).
+// Written alongside the email for the same event — see src/server/notify.ts.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String // payment | membership | verification | summit | content | gallery | account
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+// Where each uploaded file lives. `url` is set when the file is in object
+// storage (Vercel Blob); null means the local ./storage directory.
+model StoredFile {
+  key         String   @id
+  kind        String
+  url         String?
+  contentType String
+  size        Int
+  uploaderId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([kind])
+}
+
+// ─────────────────────────── Gallery ───────────────────────────
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+model Album {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  description String?
+  category    String    @default("Events")
+  eventDate   DateTime?
+  published   Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  coverId     String? // a MediaItem id; falls back to the first image
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  items MediaItem[]
+
+  @@index([published, sortOrder])
+}
+
+model MediaItem {
+  id        String    @id @default(uuid())
+  albumId   String
+  kind      MediaKind
+  fileKey   String? // IMAGE: a StoredFile key of kind "gallery"
+  videoUrl  String? // VIDEO: a YouTube or Vimeo page URL
+  width     Int?
+  height    Int?
+  caption   String?
+  alt       String    @default("")
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, sortOrder])
+}
+
+// ─────────────────────────── Website analytics ───────────────────────────
+
+// One row per public page view. No cookie and nothing stored on the device:
+// `visitor` is a hash of address + browser + the day, so it cannot be tied to
+// a person or followed from one day to the next.
+model PageView {
+  id        String   @id @default(uuid())
+  path      String
+  referrer  String? // host only
+  visitor   String
+  device    String // mobile | tablet | desktop
+  country   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path, createdAt])
 }
 
 // A signed-in browser. The cookie's JWT carries this row's id; deleting or

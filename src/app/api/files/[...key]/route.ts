@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
 import { currentUser } from "@/server/auth";
-import { fileHeaders, storagePath } from "@/server/storage";
+import { fileHeaders, readUpload } from "@/server/storage";
 import { canReadFile } from "@/server/file-access";
 
 /** Private file serving for uploads (company documents, intent letters,
@@ -15,8 +14,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   const fileKey = key.join("/");
   try {
     if (!(await canReadFile(user, fileKey))) throw new Error("Forbidden");
-    const buf = await readFile(storagePath(fileKey));
-    return new NextResponse(buf, {
+    const buf = await readUpload(fileKey);
+    if (!buf) throw new Error("Not found");
+    return new NextResponse(new Uint8Array(buf), {
       headers: { ...fileHeaders(fileKey), "Cache-Control": "private, no-store" },
     });
   } catch {

@@ -4,6 +4,7 @@ import type { CreatedVia, Discount, Membership, PaymentPlan, Product } from "@pr
 import { db } from "./db";
 import { audit } from "./audit";
 import { sendMail } from "./mail";
+import { notify } from "./notify";
 import { credit, reevaluateWallet } from "./wallet";
 import { hashPassword } from "./auth";
 import { checkCompany, evaluateCleanMatch } from "./companies-house";
@@ -267,6 +268,10 @@ async function activateTx(tx: Tx, after: AfterCommit, membershipId: string) {
     action: "membership.activate", entityType: "Membership", entityId: membershipId,
     after: { product: m.product.name, member: m.user.name },
   }, tx);
+  after.push(() => notify(m.userId, {
+    kind: "membership", title: `Your ${m.product.name} is active`,
+    body: "Welcome. Your benefits are open in your dashboard.", href: "/portal/dashboard",
+  }));
   after.push(() => sendMail(m.user.email, `Welcome — your ${m.product.name} is active`,
     `Hello ${m.user.name}, your membership is now active. Sign in to your dashboard to explore your benefits.`));
   // Mentoring tiers get a mentor without waiting for staff (manual override:
@@ -411,6 +416,10 @@ export async function verifyMembership(
         entityType: "Membership", entityId: membershipId,
         after: { member: m.user.name, orgName: m.orgName }, reason,
       }, tx);
+      after.push(() => notify(m.userId, {
+        kind: "verification", title: "We need another look at your documents",
+        body: reason, href: `/status/${membershipId}`,
+      }));
       after.push(() => sendMail(m.user.email, "We need another look at your documents",
         `Hello ${m.user.name}, our verification team reviewed your organisation documents and needs a correction before we can activate your membership: ${reason}. Please reply to this email with the corrected documents, or contact the membership office.`));
     }
@@ -507,6 +516,10 @@ export async function settleGatewayPayment(input: {
 
     await reevaluateWallet(tx, after, m.userId);
     await activateTx(tx, after, m.id);
+    after.push(() => notify(m.userId, {
+      kind: "payment", title: `Payment received: ${pounds(p.amountMinor)}`,
+      body: `For ${m.product.name}. Your receipt is under Membership & wallet.`, href: "/portal/membership",
+    }));
     after.push(() => sendMail(m.user.email, "Payment received — thank you",
       `Hello ${m.user.name}, we have received your payment of ${pounds(p.amountMinor)} for ${m.product.name}.` +
       (input.receiptUrl ? ` Your receipt: ${input.receiptUrl}` : "") +
@@ -605,6 +618,10 @@ export async function collectNextInstalment(
         nextCollectionAt: n >= plan.months ? null : new Date(Date.now() + 30 * 24 * 3600 * 1000),
       },
     });
+    after.push(() => notify(plan.membership.userId, {
+      kind: "payment", title: `Instalment ${n} of ${plan.months} collected`,
+      body: `£${(amountMinor / 100).toFixed(2)} for ${plan.membership.product.name}.`, href: "/portal/membership",
+    }));
     after.push(() => sendMail(
       plan.membership.user.email,
       `Direct Debit instalment ${n} of ${plan.months} collected`,

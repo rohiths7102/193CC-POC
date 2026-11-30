@@ -1,6 +1,6 @@
 ---
 tags: [meta, decision]
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Decisions Log (ADRs)
@@ -16,6 +16,59 @@ fine; write a new ADR that says so rather than editing the old one.
 Template: [[templates/adr-note]].
 
 ---
+
+## ADR-0038 — Analytics are first-party and cookieless; notifications mirror email
+
+**Status:** Accepted · 2026-12-01 · note: [[activity-notifications]]
+
+**Decision.** Website visits are counted by this site itself: a beacon posts
+the path, and a visitor is a hash that changes every day and is never stored
+with an address. No analytics vendor, no cookie. The admin Activity page is
+built only from records the platform already holds. In-portal notifications
+are written at the same points that send email.
+
+**Why.** A third-party analytics script would need a consent banner under
+PECR before it could count anyone, would add weight to every public page, and
+would send visitors' data to another company. Counting without storing
+anything on the device needs no consent and costs one small request. Tying
+notifications to the email call sites means the two can never disagree about
+what happened.
+
+**Rejected.** Google Analytics (consent, weight, third party). A separate
+events table duplicating the audit log (two sources for the same fact).
+
+**Consequences.** No cross-day or cross-device visitor identity, by design —
+"returning visitors" cannot be reported. Country is only known on Vercel. New
+audit actions need a phrase in `WORDS` to read well in the feed.
+
+## ADR-0037 — Uploads live behind one storage module; gallery photos are resized before upload, videos are links
+
+**Status:** Accepted · 2026-12-01 · notes: [[file-storage]], [[gallery]]
+
+**Decision.** `src/server/storage.ts` stores uploads in Vercel Blob when a
+token is configured and on disk otherwise, records every file in `StoredFile`,
+and is the only module that knows which. Files are served only through this
+app's routes, which decide who may read them. Gallery photos are resized in
+the browser to 2400 px JPEG before upload; gallery videos are YouTube or Vimeo
+links, embedded on demand.
+
+**Why.** On Vercel the local disk does not persist, so every upload was being
+lost. Blob is the store the host provides with no extra account. Serving
+through our own routes keeps one place for access rules (an unpublished
+photo, a company document) whatever holds the bytes. Resizing in the browser
+keeps uploads inside the host's ~4.5 MB request limit and stops multi-megabyte
+originals being served. Hosting video means transcoding, adaptive streaming
+and a large bill; the client's films are already on video platforms.
+
+**Rejected.** S3/R2 with pre-signed uploads (another account and CORS setup,
+for no benefit at this size). Public blob URLs in pages (the access rule
+would live in a URL). Uploading originals and resizing on the server (hits
+the request limit first).
+
+**Consequences.** `@vercel/blob` is a dependency. A new upload kind needs an
+entry in `UPLOAD_KINDS` and a case in `canReadFile`. Document uploads are
+still limited by the host's request size. The Blob path must be checked on the
+live host — it has only been type-checked here.
 
 ## ADR-0036 — Demo accounts are defined by their address, blocked in production, and removed from the admin
 

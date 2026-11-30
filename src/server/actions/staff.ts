@@ -7,6 +7,7 @@ import { requireUser } from "@/server/auth";
 import { manualUnlock, credit } from "@/server/wallet";
 import { atomic, lockUser } from "@/server/tx";
 import { rateLimit } from "@/server/rate-limit";
+import { notify } from "@/server/notify";
 import { appUrl } from "@/lib/app-url";
 import { inviteStaff, purgeDemoData, setStaffActive } from "@/server/go-live";
 import type { Role } from "@prisma/client";
@@ -139,6 +140,10 @@ export async function reviewArticleAction(formData: FormData) {
   await audit({
     actorId: admin.id, actorName: admin.name, action: `article.${decision.toLowerCase()}`,
     entityType: "Article", entityId: id, after: { title: article.title }, reason: note || undefined,
+  });
+  await notify(article.memberId, {
+    kind: "content", title: `Your article is ${decision.replace("_", " ").toLowerCase()}`,
+    body: note || undefined, href: "/portal/content",
   });
   await sendMail(article.member.email, `Your article is ${decision.replace("_", " ").toLowerCase()}`,
     `"${article.title}" — status updated to ${decision.replace("_", " ").toLowerCase()}.${note ? ` Reviewer note: ${note}` : ""}`);

@@ -8,7 +8,7 @@ import {
   LayoutDashboard, BadgeCheck, CalendarClock, Landmark, PenSquare, Handshake,
   Users, Wallet, Ticket, ClipboardCheck, BarChart3, ScrollText, Mail, Settings,
   Briefcase, UserPlus, GraduationCap, Eye, LogOut, Menu, X, Newspaper,
-  Globe, ShieldCheck, Search, CornerDownLeft, Bot,
+  Globe, ShieldCheck, Search, CornerDownLeft, Bot, Activity, Images, Bell,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, DemoTag } from "@/components/ui";
@@ -18,6 +18,9 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard className="h-4 w-4" />,
+  activity: <Activity className="h-4 w-4" />,
+  gallery: <Images className="h-4 w-4" />,
+  notifications: <Bell className="h-4 w-4" />,
   membership: <BadgeCheck className="h-4 w-4" />,
   mentoring: <CalendarClock className="h-4 w-4" />,
   summit: <Landmark className="h-4 w-4" />,
@@ -42,7 +45,8 @@ const ICONS: Record<string, React.ReactNode> = {
   verification: <ShieldCheck className="h-4 w-4" />,
 };
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+/** `badge` is a count shown beside the label — unread notifications. */
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
 /** ⌘K command palette — instant keyboard navigation across the console.
  *  The signature move of premium dashboards (Linear, Vercel, Stripe). */
@@ -234,6 +238,12 @@ export function PortalShell({
             )}
             <span className={cn("relative z-10", active && "text-gold-400")}>{ICONS[item.icon]}</span>
             <span className="relative z-10">{item.label}</span>
+            {item.badge ? (
+              <span className="relative z-10 ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-gold-500/25 px-2 py-0.5 text-xs font-medium text-ivory-50">
+                {item.badge > 99 ? "99+" : item.badge}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}

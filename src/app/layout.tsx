@@ -3,6 +3,7 @@ import { Roboto, Roboto_Condensed, JetBrains_Mono, Instrument_Serif, Geist } fro
 import { appUrl } from "@/lib/app-url";
 import "./globals.css";
 import { LivingBackground } from "@/components/magazine/living-background";
+import { PageBeacon } from "@/components/common/page-beacon";
 
 // LSI's two families carry the identity. Roboto Condensed needs the full
 // 100–700 span: 700 for the uppercase hero, and the hairline 100 that its
@@ -73,6 +74,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             own grounds transparent so it shows through. */}
         <LivingBackground />
         {children}
+        {/* Cookieless page-view count for the public site — see /api/track. */}
+        <PageBeacon />
       </body>
     </html>
   );

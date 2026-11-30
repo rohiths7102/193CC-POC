@@ -25,7 +25,7 @@ export async function GoLivePanel() {
     { ok: check.mailConfigured, label: "Email is being delivered", fix: "POSTMARK_SERVER_TOKEN is not set — verification codes, receipts and password links reach nobody." },
     { ok: check.appUrlSet, label: "The site address is set", fix: "APP_URL is not set — links in emails and the return from payment may point at the wrong address." },
     { ok: check.cronSecretSet, label: "Scheduled jobs can run", fix: "CRON_SECRET is not set — renewals, reminders and deadline handling are not running." },
-    { ok: check.storagePersistent, label: "Uploaded files are kept", fix: "On this host uploaded documents are not stored permanently. Verification documents and photos will go missing until file storage is connected." },
+    { ok: check.storagePersistent, label: "Uploaded files are kept", fix: "BLOB_READ_WRITE_TOKEN is not set. On this host uploaded documents and gallery photos are not kept — connect a Vercel Blob store to the project." },
     { ok: check.companiesHouseLive, label: "Company checks are live", fix: "COMPANIES_HOUSE_API_KEY is not set — company lookups are simulated and nothing is auto-approved." },
     { ok: !check.contractIsPlaceholder, label: "The agreement text is final", fix: "The membership agreement still contains placeholder wording. It needs the final legal text before real members sign it." },
   ];

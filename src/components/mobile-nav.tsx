@@ -25,6 +25,7 @@ const LINKS: { href: string; label: string; note: string }[] = [
   { href: "/join", label: "Memberships", note: "Four tiers, £500–£9,000" },
   { href: "/summit", label: "UK Investors Summit", note: "45 slots, three stages" },
   { href: "/events/house-of-lords", label: "House of Lords events", note: "What to expect" },
+  { href: "/gallery", label: "Gallery", note: "Photos and films from our events" },
   { href: "/guides", label: "Guides", note: "Investor readiness & more" },
 ];
 

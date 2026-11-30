@@ -1,6 +1,6 @@
 ---
 tags: [meta, changelog]
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Changelog
@@ -15,6 +15,34 @@ remembering. Routine commits do not need an entry.
 For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
+
+## 2026-12-01 — Gallery, permanent file storage, Activity dashboard, notifications
+
+ADR-0037 / ADR-0038. Notes: [[gallery]], [[file-storage]],
+[[activity-notifications]]. New dependency: `@vercel/blob`. Migration
+`gallery_activity_notifications` (additive: `Album`, `MediaItem`, `StoredFile`,
+`PageView`, `Notification`).
+
+- **Gallery** — `/gallery`, `/gallery/[slug]` with a keyboard- and
+  swipe-operable lightbox; Admin → Gallery to create albums, upload photos
+  (resized in the browser to 2400 px JPEG), add YouTube/Vimeo links, caption,
+  reorder, choose a cover, publish. Linked from the header, mobile menu,
+  footer and sitemap.
+- **File storage** — uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is
+  set; otherwise disk as before. Every upload has a `StoredFile` row.
+  **The Blob path has not been run against a real store.**
+- **Activity** — Admin → Activity: registrations, engagement, payments and
+  website visits over 7/30/90 days against the period before, a funnel, top
+  pages/referrers/devices/countries, a plain-words feed, CSV exports.
+- **Website analytics** — first-party, cookieless page-view counting
+  (`/api/track`); honours Do Not Track and Global Privacy Control.
+- **Notifications** — a bell for every role with an unread count, fed by the
+  same events that send email.
+- 47 scripted-browser checks, including the lightbox from the keyboard, an
+  unpublished photo not being reachable, and tracking not setting a cookie.
+
+**Trap worth remembering:** `page.fill('[name="description"]')` matched the
+page's `<meta name="description">` first. Qualify form selectors by element.
 
 ## 2026-11-30 — Go-live: demo accounts blocked and removable, staff accounts
 

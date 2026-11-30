@@ -40,6 +40,7 @@ All server-only, all validated in `src/env.ts`, all documented in `.env.example`
 | `UNDER_CONSTRUCTION` | `"true"` → holding page on public routes (production only). |
 | `SHOW_DEMO_LOGINS` | `"true"` → demo sign-ins printed on `/login` **and** demo accounts allowed to sign in on a production build. Never on a public host. |
 | `BOOTSTRAP_TOKEN` | One-time secret for `POST /api/bootstrap-admin` (creates the first real admin). Remove after use. See [[go-live]]. |
+| `BLOB_READ_WRITE_TOKEN`, `BLOB_ACCESS` | Vercel Blob store for uploads. Without the token, uploads on Vercel are not kept. `BLOB_ACCESS` is `private` (default) or `public`. See [[file-storage]]. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real card payments. Without the key the pay page is the simulated screen. See [[payments-stripe]]. `STRIPE_API_BASE` is for the local test double only. |
 | `POSTMARK_SERVER_TOKEN`, `MAIL_FROM` | Mail delivery. Without the token, mail is recorded in the Email log only. |
 | `COMPANIES_HOUSE_API_KEY` | Live company lookups. Without it they are simulated and never auto-approve. |

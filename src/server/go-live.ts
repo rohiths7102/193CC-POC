@@ -9,6 +9,7 @@ import { issueResetLink } from "./password-reset";
 import { sendMail } from "./mail";
 import { paymentsLive } from "./payments/stripe";
 import { contractTemplateIsPlaceholder } from "./enrolment";
+import { storagePersistent } from "./storage";
 
 /**
  * Going live: getting from a database that was filled by the demo seed to one
@@ -204,7 +205,7 @@ export async function goLiveChecklist() {
     webhookConfigured: Boolean(env.STRIPE_WEBHOOK_SECRET),
     mailConfigured: Boolean(env.POSTMARK_SERVER_TOKEN),
     companiesHouseLive: Boolean(env.COMPANIES_HOUSE_API_KEY),
-    storagePersistent: !env.VERCEL,
+    storagePersistent: storagePersistent(),
     demoLoginsShown: env.SHOW_DEMO_LOGINS === "true",
     appUrlSet: Boolean(env.APP_URL),
     cronSecretSet: Boolean(env.CRON_SECRET),

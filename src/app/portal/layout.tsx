@@ -2,6 +2,7 @@ import { requireUser } from "@/server/auth";
 import { paymentsLive } from "@/server/payments/stripe";
 import { PortalShell, type NavItem } from "@/components/sidebar";
 import { titleCase } from "@/lib/utils";
+import { unreadCount } from "@/server/notify";
 
 const NAV: Record<string, NavItem[]> = {
   MEMBER: [
@@ -16,12 +17,14 @@ const NAV: Record<string, NavItem[]> = {
   ],
   ADMIN: [
     { href: "/portal/admin", label: "Overview", icon: "overview" },
+    { href: "/portal/admin/activity", label: "Activity", icon: "activity" },
     { href: "/portal/admin/verification", label: "Verification", icon: "verification" },
     { href: "/portal/admin/members", label: "Members", icon: "members" },
     { href: "/portal/admin/payments", label: "Payments & wallet", icon: "payments" },
     { href: "/portal/admin/summit", label: "Summit console", icon: "summit-console" },
     { href: "/portal/admin/dealflow", label: "Deal-flow", icon: "dealflow" },
     { href: "/portal/admin/approvals", label: "Approvals", icon: "approvals" },
+    { href: "/portal/admin/gallery", label: "Gallery", icon: "gallery" },
     { href: "/portal/admin/reports", label: "Reports", icon: "reports" },
     { href: "/portal/admin/audit", label: "Audit log", icon: "audit" },
     { href: "/portal/admin/emails", label: "Email log", icon: "emails" },
@@ -44,9 +47,14 @@ const NAV: Record<string, NavItem[]> = {
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  // Everyone has the bell; the count is how many they have not read.
+  const nav: NavItem[] = [
+    ...(NAV[user.role] ?? []),
+    { href: "/portal/notifications", label: "Notifications", icon: "notifications", badge: await unreadCount(user.id) },
+  ];
   return (
     <PortalShell
-      nav={NAV[user.role] ?? []}
+      nav={nav}
       user={{ name: user.name, email: user.email }}
       roleLabel={titleCase(user.role)}
       // Shown only while it is true: staff must never mistake a simulated

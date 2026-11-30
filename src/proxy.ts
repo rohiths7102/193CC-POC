@@ -61,7 +61,8 @@ export async function proxy(req: NextRequest) {
     if (pathname === "/portal" || pathname === "/portal/") {
       return NextResponse.redirect(new URL(HOME[role] ?? "/login", req.url));
     }
-    if (!allowed.some((p) => pathname.startsWith(p))) {
+    // Shared by every role: the notifications page.
+    if (!pathname.startsWith("/portal/notifications") && !allowed.some((p) => pathname.startsWith(p))) {
       return NextResponse.redirect(new URL(HOME[role] ?? "/login", req.url));
     }
     return NextResponse.next();

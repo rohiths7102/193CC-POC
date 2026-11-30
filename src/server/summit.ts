@@ -3,6 +3,7 @@ import { SlotStatus } from "@prisma/client";
 import { db } from "./db";
 import { audit } from "./audit";
 import { sendMail } from "./mail";
+import { notify } from "./notify";
 import { atomic, lockSummitCategory } from "./tx";
 
 async function offerWindowHours(): Promise<number> {
@@ -90,6 +91,10 @@ export async function confirmApplication(applicationId: string, decider: { id: s
     entityType: "SlotApplication", entityId: applicationId,
     after: { member: result.app.user.name, category: result.app.category.kind },
   });
+  await notify(result.app.userId, {
+    kind: "summit", href: "/portal/summit",
+    title: result.outcome === "CONFIRMED" ? "Your Summit slot is confirmed" : "You are on the Summit waitlist",
+  });
   await sendMail(
     result.app.user.email,
     result.outcome === "CONFIRMED" ? "Your Summit slot is confirmed" : "You are on the waitlist",
@@ -156,6 +161,10 @@ export async function promoteNext(categoryId: string) {
     await sendMail(next.user.email, `A slot opened up — respond within ${hours} hours`,
       `Good news ${next.user.name}: a slot became available in your category. Accept it from your dashboard within ${hours} hours, after which it passes to the next applicant.`);
   }
+  await notify(next.userId, {
+    kind: "summit", href: "/portal/summit",
+    title: hours <= 0 ? "A Summit slot opened up — you're confirmed" : `A Summit slot opened up — respond within ${hours} hours`,
+  });
   await audit({
     action: "slot.promote", entityType: "SlotApplication", entityId: next.id,
     after: { member: next.user.name, mode: hours <= 0 ? "auto-confirm" : `offer ${hours}h` },

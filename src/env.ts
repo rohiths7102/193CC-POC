@@ -65,6 +65,14 @@ const serverSchema = z.object({
    *  on a production build. Never set this on a public host. */
   SHOW_DEMO_LOGINS: optionalString(),
 
+  // ── File storage (Vercel Blob) ──
+  /** Read-write token of a Vercel Blob store. Set = uploads are kept in the
+   *  store. Unset = the local ./storage directory (which does not persist on
+   *  Vercel). Vercel injects this when a Blob store is connected to the project. */
+  BLOB_READ_WRITE_TOKEN: optionalString(),
+  /** "private" (default) or "public" — must match how the store was created. */
+  BLOB_ACCESS: optionalString(),
+
   // ── Payments (Stripe) ──
   /** Secret key (sk_live_… / sk_test_…). Set = real card payments through
    *  Stripe Checkout. Unset = the simulated payment screen. */
@@ -114,6 +122,8 @@ export function getServerEnv() {
     UNDER_CONSTRUCTION: process.env.UNDER_CONSTRUCTION,
     SHOW_DEMO_LOGINS: process.env.SHOW_DEMO_LOGINS,
     BOOTSTRAP_TOKEN: process.env.BOOTSTRAP_TOKEN,
+    BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+    BLOB_ACCESS: process.env.BLOB_ACCESS,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_API_BASE: process.env.STRIPE_API_BASE,

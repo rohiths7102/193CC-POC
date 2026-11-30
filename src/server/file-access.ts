@@ -51,6 +51,10 @@ export async function canReadFile(viewer: User, key: string): Promise<boolean> {
       const v = await db.videoTask.findFirst({ where: { assetPath: key }, select: { memberId: true } });
       return !!v && v.memberId === viewer.id;
     }
+    case "gallery":
+      // Gallery photographs are public and served by /api/gallery — never
+      // through this private route.
+      return false;
     case "logo":
     case "photo": {
       const u = await db.user.findFirst({

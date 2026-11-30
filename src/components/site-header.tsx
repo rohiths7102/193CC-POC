@@ -44,7 +44,8 @@ export function SiteHeader() {
                 text-sm link is only a ~20px-tall tap target. */}
             <Link href="/#tiers" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Memberships</Link>
             <Link href="/summit" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Summit</Link>
-            <Link href="/guides" className="nav-link hidden min-h-11 items-center text-sm transition-colors md:flex">Guides</Link>
+            <Link href="/gallery" className="nav-link hidden min-h-11 items-center text-sm transition-colors md:flex">Gallery</Link>
+            <Link href="/guides" className="nav-link hidden min-h-11 items-center text-sm transition-colors lg:flex">Guides</Link>
             <Link href="/login" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Member sign in</Link>
             {/* Join pill is hidden on the smallest screens — the drawer's
                 full-width CTA replaces it, which also frees the 44px the

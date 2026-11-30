@@ -17,6 +17,31 @@ Template: [[templates/adr-note]].
 
 ---
 
+## ADR-0036 — Demo accounts are defined by their address, blocked in production, and removed from the admin
+
+**Status:** Accepted · 2026-11-30 · runbook: [[go-live]]
+
+**Decision.** A demo account is any account whose email ends in `.demo`. On a
+production build they cannot authenticate unless `SHOW_DEMO_LOGINS=true`. The
+first real administrator is created through a token-protected endpoint that
+closes itself; demo data is then removed by that administrator from the admin,
+in one transaction that suspends the append-only triggers for its own duration.
+
+**Why.** The production database was seeded with accounts whose password is in
+the repository, and the seed was the only way any staff account could exist.
+Blocking in code protects the site from the moment of deploy, without waiting
+for someone to run a clean-up. Doing the clean-up from the admin needs no
+database access or terminal, is audited, and shows what it will touch first.
+
+**Rejected.** Deleting on deploy (a destructive step nobody chose to run). A
+"demo" flag column (the address already identifies them, and a flag could be
+missing on rows created before it). Leaving the triggers on and soft-deleting
+(demo "payments" would stay in every revenue total).
+
+**Consequences.** No real person can ever use a `.demo` address. Staff are
+invited from Admin → Settings and choose their own passwords. `BOOTSTRAP_TOKEN`
+must be removed after first use.
+
 ## ADR-0035 — Card payments are Stripe Checkout; "paid" is what Stripe says
 
 **Status:** Accepted · 2026-11-30 · full note: [[payments-stripe]]

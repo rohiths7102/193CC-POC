@@ -38,7 +38,8 @@ All server-only, all validated in `src/env.ts`, all documented in `.env.example`
 | `CRON_SECRET` | Bearer secret for `/api/cron/tick`. Unset → the endpoint refuses to run. |
 | `APP_URL` | The site's own base URL (custom domain). Links in emails, share URLs. Falls back to Vercel's / Render's URL. |
 | `UNDER_CONSTRUCTION` | `"true"` → holding page on public routes (production only). |
-| `SHOW_DEMO_LOGINS` | `"true"` → demo sign-ins printed on `/login`. Never on a public host. |
+| `SHOW_DEMO_LOGINS` | `"true"` → demo sign-ins printed on `/login` **and** demo accounts allowed to sign in on a production build. Never on a public host. |
+| `BOOTSTRAP_TOKEN` | One-time secret for `POST /api/bootstrap-admin` (creates the first real admin). Remove after use. See [[go-live]]. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real card payments. Without the key the pay page is the simulated screen. See [[payments-stripe]]. `STRIPE_API_BASE` is for the local test double only. |
 | `POSTMARK_SERVER_TOKEN`, `MAIL_FROM` | Mail delivery. Without the token, mail is recorded in the Email log only. |
 | `COMPANIES_HOUSE_API_KEY` | Live company lookups. Without it they are simulated and never auto-approve. |

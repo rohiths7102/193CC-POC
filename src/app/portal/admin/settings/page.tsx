@@ -4,6 +4,7 @@ import { GlassCard, Button, inputCls } from "@/components/ui";
 import { PageFx } from "@/components/motion";
 import { saveSettingAction } from "@/server/actions/staff";
 import { PriceForm } from "@/components/forms";
+import { GoLivePanel } from "@/views/admin/go-live";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,8 @@ export default async function SettingsPage() {
           </GlassCard>
         ))}
       </div>
+
+      <GoLivePanel />
 
       <h2 className="mt-10 font-display text-xl text-ivory-50">Membership fees</h2>
       <p className="mt-1 mb-4 text-xs text-mist">Live configuration — changes apply to new enrolments immediately and are audited.</p>

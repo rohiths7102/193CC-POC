@@ -67,6 +67,7 @@ humans and AI agents (Claude Code, Cursor).
 - [[figma-to-code]] — turning a Figma frame into components
 - [[qa-verification]] — how work is checked before it is called done
 - [[cms-admin]] — the CMS admin flow: every string editable, SEO per page, the site's look, analytics, an editor's guide
+- [[go-live]] — **handing the site to its owner**: first real admin, the go-live checklist, removing demo data, inviting staff
 - [[ship]] — the pre-launch gate and deployment
 - [[seo-aeo]] — SEO & answer-engine visibility as an ongoing practice
 - [[site-migration]] — protecting rankings when rebuilding a live site

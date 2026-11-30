@@ -18,6 +18,7 @@ import {
   manualUnlockAction, manualCreditAction, cancelSlotAction, saveLeadAction, manualEnrolAction,
   logSessionAction, expressInterestAction, assignMentorAction, inviteToSummitAction, updatePriceAction,
   createSummitAction, eraseMemberAction, verifyOrgAction,
+  inviteStaffAction, setStaffActiveAction, purgeDemoDataAction,
 } from "@/server/actions/staff";
 
 type ActionState = { error?: string } | undefined;
@@ -378,7 +379,6 @@ export function SignForm({ membershipId }: { membershipId: string }) {
       <FormError error={state?.error} />
       <div className="flex flex-wrap items-center gap-3">
         <Submit size="lg">Sign agreement</Submit>
-        <DemoTag>Simulated e-signature</DemoTag>
       </div>
     </form>
   );
@@ -750,6 +750,67 @@ export function EraseMemberForm({ userId }: { userId: string }) {
       </Field>
       <Submit size="sm" variant="danger">Erase identity</Submit>
       <FormError error={state?.error} />
+    </form>
+  );
+}
+
+/** Invite a staff member. Shows the one-time set-password link afterwards so
+ *  it can be passed on by hand if email is not being delivered yet. */
+export function InviteStaffForm() {
+  const [state, action] = useActionState(inviteStaffAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Name"><input name="name" required maxLength={120} className={inputCls} placeholder="Jane Whitfield" /></Field>
+        <Field label="Email"><input name="email" type="email" required maxLength={254} className={inputCls} placeholder="jane@193cc.co.uk" /></Field>
+        <Field label="Role">
+          <select name="role" required defaultValue="SALES_REP" className={inputCls}>
+            <option value="ADMIN">Administrator</option>
+            <option value="SALES_REP">Sales</option>
+            <option value="MENTOR">Mentor</option>
+            <option value="CONSULTANT">Consultant</option>
+            <option value="INVESTOR">Investor</option>
+          </select>
+        </Field>
+      </div>
+      <FormError error={state?.error} />
+      {state?.link && (
+        <p role="status" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm leading-6 text-ivory-100">
+          Account created for {state.email}. They have been emailed a link to choose a password. If email is not
+          being delivered yet, send them this link yourself — it works once, for 72 hours:{" "}
+          <code className="break-all font-mono text-xs text-gold-300">{state.link}</code>
+        </p>
+      )}
+      <Submit size="sm">Invite</Submit>
+    </form>
+  );
+}
+
+export function StaffActiveForm({ userId, active }: { userId: string; active: boolean }) {
+  const [state, action] = useActionState(setStaffActiveAction as FormAction, undefined);
+  return (
+    <form action={action} className="flex items-center gap-3">
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="active" value={active ? "false" : "true"} />
+      <FormError error={state?.error} />
+      <Submit size="sm" variant="ghost">{active ? "Deactivate" : "Reactivate"}</Submit>
+    </form>
+  );
+}
+
+/** Irreversible: removes every demo account and its data. Typed confirmation. */
+export function PurgeDemoForm({ accounts }: { accounts: number }) {
+  const [state, action] = useActionState(purgeDemoDataAction, undefined);
+  if (state?.done) {
+    return <p role="status" className="text-sm text-ivory-100">Done — {state.accounts} demo account{state.accounts === 1 ? "" : "s"} and their data have been removed.</p>;
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <Field label={`Type REMOVE DEMO DATA to remove ${accounts} demo account${accounts === 1 ? "" : "s"}`}>
+        <input name="confirm" required autoComplete="off" className={inputCls} placeholder="REMOVE DEMO DATA" />
+      </Field>
+      <FormError error={state?.error} />
+      <Submit size="sm" variant="danger">Remove demo data</Submit>
     </form>
   );
 }

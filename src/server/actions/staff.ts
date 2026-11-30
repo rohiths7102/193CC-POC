@@ -8,6 +8,8 @@ import { manualUnlock, credit } from "@/server/wallet";
 import { atomic, lockUser } from "@/server/tx";
 import { rateLimit } from "@/server/rate-limit";
 import { appUrl } from "@/lib/app-url";
+import { inviteStaff, purgeDemoData, setStaffActive } from "@/server/go-live";
+import type { Role } from "@prisma/client";
 import { confirmApplication, cancelApplication } from "@/server/summit";
 import { startEnrolment, collectNextInstalment, verifyMembership } from "@/server/enrolment";
 import { audit } from "@/server/audit";
@@ -507,4 +509,45 @@ export async function saveSettingAction(formData: FormData) {
     after: { value },
   });
   revalidatePath("/portal/admin/settings");
+}
+
+// ── Admin: staff accounts & go-live ──
+
+/** Invite a member of staff. The link is also returned so the admin can pass
+ *  it on by hand while mail delivery is not configured. */
+export async function inviteStaffAction(_prev: { error?: string; link?: string; email?: string } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  const email = String(formData.get("email") ?? "");
+  const result = await inviteStaff(admin, email, String(formData.get("name") ?? ""), String(formData.get("role") ?? "") as Role);
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/portal/admin/settings");
+  return { link: result.link, email: email.toLowerCase().trim() };
+}
+
+export async function setStaffActiveAction(_prev: { error?: string } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  const result = await setStaffActive(admin, String(formData.get("userId")), formData.get("active") === "true");
+  if (result.error) return { error: result.error };
+  revalidatePath("/portal/admin/settings");
+  return {};
+}
+
+/** Remove every demo account and its data. The admin must type the phrase —
+ *  this cannot be undone. */
+export async function purgeDemoDataAction(_prev: { error?: string; done?: boolean; accounts?: number } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  if (String(formData.get("confirm") ?? "").trim() !== "REMOVE DEMO DATA") {
+    return { error: "Type REMOVE DEMO DATA exactly to confirm." };
+  }
+  let result: Awaited<ReturnType<typeof purgeDemoData>>;
+  try {
+    result = await purgeDemoData(admin);
+  } catch (e) {
+    console.error("[go-live] purge failed", e);
+    return { error: "Nothing was removed — the clean-up failed and was rolled back. Check the server log." };
+  }
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/portal/admin", "layout");
+  revalidatePath("/", "layout");
+  return { done: true, accounts: result.removed.accounts ?? 0 };
 }

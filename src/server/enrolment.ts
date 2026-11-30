@@ -34,6 +34,10 @@ function contractHtml(rawProductName: string, rawMemberName: string, feeMinor: n
     <p>5. Either party may terminate in accordance with the published terms; statutory rights are unaffected.</p>`;
 }
 
+/** True while the agreement template still carries its placeholder wording —
+ *  read by the go-live checklist, so it cannot be forgotten. */
+export const contractTemplateIsPlaceholder = () => contractHtml("", "", 0, true).includes("PLACEHOLDER CONTRACT TEXT");
+
 /**
  * What a membership costs: the figure frozen on it at contract time. Rows
  * created before the snapshot existed (totalMinor null) fall back to the

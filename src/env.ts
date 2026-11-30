@@ -58,7 +58,11 @@ const serverSchema = z.object({
   RENDER_EXTERNAL_URL: optionalUrl(),
   /** "true" shows the holding page on every public route (production only). */
   UNDER_CONSTRUCTION: optionalString(),
-  /** "true" prints the demo sign-ins on /login. Never set this on a public host. */
+  /** One-time secret for POST /api/bootstrap-admin, which creates the first
+   *  real administrator. Remove it once that admin exists. */
+  BOOTSTRAP_TOKEN: optionalString(),
+  /** "true" prints the demo sign-ins on /login AND lets demo accounts sign in
+   *  on a production build. Never set this on a public host. */
   SHOW_DEMO_LOGINS: optionalString(),
 
   // ── Payments (Stripe) ──
@@ -109,6 +113,7 @@ export function getServerEnv() {
     RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL,
     UNDER_CONSTRUCTION: process.env.UNDER_CONSTRUCTION,
     SHOW_DEMO_LOGINS: process.env.SHOW_DEMO_LOGINS,
+    BOOTSTRAP_TOKEN: process.env.BOOTSTRAP_TOKEN,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_API_BASE: process.env.STRIPE_API_BASE,

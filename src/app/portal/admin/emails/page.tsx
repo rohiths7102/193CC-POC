@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { ukDate } from "@/lib/utils";
 import { GlassCard, DemoTag } from "@/components/ui";
 import { PageFx } from "@/components/motion";
+import { getServerEnv } from "@/env";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function EmailLog() {
     <PageFx>
       <div className="flex items-center gap-3">
         <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Email log</h1>
-        <DemoTag>Demo outbox — swap to Postmark at go-live</DemoTag>
+        {!getServerEnv().POSTMARK_SERVER_TOKEN && <DemoTag>Not being delivered — no mail provider is configured</DemoTag>}
       </div>
       <p className="mt-1.5 text-sm text-mist">Every notification the platform sends: contracts, payments, unlocks, deadlines, waitlist promotions.</p>
       <div className="mt-6 space-y-3">

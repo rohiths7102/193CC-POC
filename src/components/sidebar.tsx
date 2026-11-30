@@ -151,8 +151,8 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
 }
 
 export function PortalShell({
-  nav, user, roleLabel, children,
-}: { nav: NavItem[]; user: { name: string; email: string }; roleLabel: string; children: React.ReactNode }) {
+  nav, user, roleLabel, notice, children,
+}: { nav: NavItem[]; user: { name: string; email: string }; roleLabel: string; notice?: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -309,7 +309,7 @@ export function PortalShell({
       {/* Content */}
       <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-5 pb-16 pt-20 md:px-10 lg:pt-8">
         <div className="mb-6 hidden items-center justify-end gap-3 lg:flex">
-          <DemoTag>Demo environment — payments & signatures simulated</DemoTag>
+          {notice && <DemoTag>{notice}</DemoTag>}
         </div>
         {/* Out-then-in route transition for the console content — the same
             measured RouteFade the public pages use. The sidebar sits outside

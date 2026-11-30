@@ -16,6 +16,23 @@ For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
 
+## 2026-11-30 — Go-live: demo accounts blocked and removable, staff accounts
+
+ADR-0036, runbook: [[go-live]].
+
+- **Demo accounts cannot sign in on a production build** (sign-in, existing
+  sessions, password reset) unless `SHOW_DEMO_LOGINS=true`.
+- `POST /api/bootstrap-admin` (needs `BOOTSTRAP_TOKEN`) creates the first real
+  administrator and returns a one-time set-password link; closed once one exists.
+- Admin → Settings gains a **Go-live checklist** read from the running system,
+  **Remove demo data** (typed confirmation, one transaction), and **Staff
+  accounts** — invite by role, deactivate. Until now staff could only be
+  created by the demo seed.
+- Labels that claimed "demo" unconditionally now appear only while true: the
+  portal banner (payments simulated), the Email log tag and the verify-email
+  note (mail not configured). The "Simulated e-signature" tag is gone — the
+  typed signature is recorded with a document hash, address and time.
+
 ## 2026-11-30 — Real card payments (Stripe Checkout)
 
 ADR-0035, full note: [[payments-stripe]]. New dependency: `stripe`.

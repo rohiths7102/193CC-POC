@@ -62,12 +62,15 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
               <code className="font-mono text-base tracking-[0.3em] text-amber-100">{staffDemoCode}</code>
             </p>
           )}
-          <p className="mt-5 flex items-center gap-2 border-t hairline pt-4 text-xs text-mist">
-            <DemoTag>Demo</DemoTag>
-            {staffDemoCode
-              ? "Real delivery starts the moment a Postmark token is configured — this staff view then disappears."
-              : "Admins can read the code in the Email log — no real inbox needed."}
-          </p>
+          {/* Only while mail is not being delivered; once it is, there is nothing to explain. */}
+          {!getServerEnv().POSTMARK_SERVER_TOKEN && (
+            <p className="mt-5 flex items-center gap-2 border-t hairline pt-4 text-xs text-mist">
+              <DemoTag>Email not configured</DemoTag>
+              {staffDemoCode
+                ? "Real delivery starts the moment a Postmark token is configured — this staff view then disappears."
+                : "Codes are not being emailed yet — an administrator can read this one in the Email log."}
+            </p>
+          )}
         </GlassCard>
       </Reveal>
     </main>

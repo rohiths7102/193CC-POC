@@ -8,6 +8,7 @@ import { burnPasswordCheck, createSession, currentUser, destroySession, verifyPa
 import { clearLimit, clientIp, ipFrom, isLimited, rateLimit } from "@/server/rate-limit";
 import { requestPasswordReset, resetPassword } from "@/server/password-reset";
 import { paymentsLive, startCheckout } from "@/server/payments/stripe";
+import { demoAccountsBlocked, isDemoEmail } from "@/server/go-live";
 import { enrolmentAccess, safeEnrolmentReturn } from "@/server/enrolment-access";
 import { ROLE_HOME } from "@/server/rbac";
 import { startEnrolment, markSigned, mockCardPayment, startDirectDebit } from "@/server/enrolment";
@@ -34,7 +35,8 @@ export async function loginAction(_prev: { error?: string } | undefined, formDat
     (await isLimited("login-ip", ip, 50))
   ) return TOO_MANY;
 
-  const user = await db.user.findUnique({ where: { email } });
+  // Demo accounts (one published password) cannot sign in on a live site.
+  const user = isDemoEmail(email) && demoAccountsBlocked() ? null : await db.user.findUnique({ where: { email } });
   if (!user) await burnPasswordCheck(password); // same time taken as a real check
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     await rateLimit("login-pair", `${email}|${ip}`, 5, WINDOW);

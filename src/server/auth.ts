@@ -6,7 +6,7 @@ import * as bcrypt from "bcryptjs";
 import type { Role, User } from "@prisma/client";
 import { db } from "./db";
 import { can, type Permission } from "./rbac";
-import { sessionSecret } from "@/env";
+import { getServerEnv, sessionSecret } from "@/env";
 
 const COOKIE = "mp_session";
 const PROD = process.env.NODE_ENV === "production";
@@ -67,6 +67,9 @@ export async function currentUser(): Promise<User | null> {
   if (!session || session.userId !== claim.uid) return null;
   if (session.revokedAt || session.expiresAt <= new Date()) return null;
   if (session.user.status === "SUSPENDED") return null;
+  // A demo account never acts on a live site, even with a valid session
+  // (same rule as demoAccountsBlocked() in ./go-live, inlined to avoid a cycle).
+  if (session.user.email.endsWith(".demo") && PROD && getServerEnv().SHOW_DEMO_LOGINS !== "true") return null;
   return session.user;
 }
 

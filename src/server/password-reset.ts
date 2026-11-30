@@ -6,6 +6,7 @@ import { sendMail } from "./mail";
 import { hashPassword } from "./auth";
 import { atomic } from "./tx";
 import { appUrl } from "@/lib/app-url";
+import { getServerEnv } from "@/env";
 
 /**
  * Password reset by emailed link.
@@ -22,8 +23,10 @@ const hashToken = (token: string) => crypto.createHash("sha256").update(token).d
 export async function requestPasswordReset(rawEmail: string): Promise<void> {
   const email = rawEmail.toLowerCase().trim();
   const user = await db.user.findUnique({ where: { email } });
-  // Suspended (including erased) accounts cannot be recovered this way.
+  // Suspended (including erased) accounts cannot be recovered this way, and
+  // neither can a demo account on a live site.
   if (!user || user.status === "SUSPENDED") return;
+  if (email.endsWith(".demo") && process.env.NODE_ENV === "production" && getServerEnv().SHOW_DEMO_LOGINS !== "true") return;
 
   const token = crypto.randomBytes(32).toString("hex");
   await db.$transaction([
@@ -38,6 +41,20 @@ export async function requestPasswordReset(rawEmail: string): Promise<void> {
     `Hello ${user.name}, use this link to choose a new password: ${appUrl()}/reset-password/${token} ` +
       `It works once and expires in ${TTL_MIN} minutes. If you did not ask for it, ignore this email — your password has not changed.`
   );
+}
+
+/** A one-time set-password link for an account — the same mechanism as a
+ *  reset, used to hand a new staff account to its owner. Replaces any earlier
+ *  link for that account. */
+export async function issueResetLink(userId: string, ttlMin = TTL_MIN): Promise<string> {
+  const token = crypto.randomBytes(32).toString("hex");
+  await db.$transaction([
+    db.passwordReset.deleteMany({ where: { userId } }),
+    db.passwordReset.create({
+      data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + ttlMin * 60_000) },
+    }),
+  ]);
+  return `${appUrl()}/reset-password/${token}`;
 }
 
 /** Is this token usable right now? (For the page, before showing the form.) */

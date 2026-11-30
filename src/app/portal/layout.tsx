@@ -1,4 +1,5 @@
 import { requireUser } from "@/server/auth";
+import { paymentsLive } from "@/server/payments/stripe";
 import { PortalShell, type NavItem } from "@/components/sidebar";
 import { titleCase } from "@/lib/utils";
 
@@ -48,6 +49,9 @@ export default async function PortalLayout({ children }: { children: React.React
       nav={NAV[user.role] ?? []}
       user={{ name: user.name, email: user.email }}
       roleLabel={titleCase(user.role)}
+      // Shown only while it is true: staff must never mistake a simulated
+      // payment for money received.
+      notice={paymentsLive() ? undefined : "Payments are simulated — no money is being taken"}
     >
       {children}
     </PortalShell>

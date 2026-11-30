@@ -14,7 +14,7 @@ export function AuthShell({
   title: ReactNode; intro: string; backHref: string; backLabel: string; children: ReactNode;
 }) {
   return (
-    <main className="relative mx-auto flex min-h-svh max-w-md flex-col justify-center px-5 py-8 sm:px-6 sm:py-16">
+    <main id="main" className="relative mx-auto flex min-h-svh max-w-md flex-col justify-center px-5 py-8 sm:px-6 sm:py-16">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20">
         <Image src="/images/westminster-dusk.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-linear-to-b from-night/70 via-paper/70 to-night/95" />
@@ -22,7 +22,7 @@ export function AuthShell({
       <Link href={backHref} className="relative z-10 mb-8 inline-flex min-h-11 items-center gap-2 text-sm text-mist hover:text-ivory-100 lg:min-h-0">
         <ArrowLeft className="h-4 w-4" /> {backLabel}
       </Link>
-      <Reveal>
+      <Reveal immediate>
         <div className="relative z-10 mb-8 flex justify-center">
           <Logo size={56} stacked className="text-lg" />
         </div>

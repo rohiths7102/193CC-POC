@@ -151,7 +151,10 @@ function Lightbox({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+          {/* The stage lets clicks through (pointer-events-none) so a click
+              beside the picture reaches the backdrop and closes the viewer;
+              the picture and the buttons take clicks themselves. */}
+          <div className="pointer-events-none relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={item.id}
@@ -163,11 +166,11 @@ function Lightbox({
                   <Image
                     src={item.src} alt={item.alt} width={item.width} height={item.height}
                     sizes="100vw" priority
-                    className="max-h-full w-auto max-w-full touch-pan-y select-none rounded-lg object-contain"
+                    className="pointer-events-auto max-h-full w-auto max-w-full touch-pan-y select-none rounded-lg object-contain"
                     draggable={false}
                   />
                 ) : (
-                  <div className="aspect-video w-full max-w-5xl overflow-hidden rounded-lg border border-line bg-night">
+                  <div className="pointer-events-auto aspect-video w-full max-w-5xl overflow-hidden rounded-lg border border-line bg-night">
                     <iframe
                       src={item.video.embedUrl} title={item.caption ?? item.alt}
                       allow="autoplay; fullscreen; picture-in-picture" allowFullScreen
@@ -182,11 +185,11 @@ function Lightbox({
             {items.length > 1 && (
               <>
                 <button type="button" onClick={() => step(-1)} aria-label="Previous"
-                  className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:left-4">
+                  className="pointer-events-auto absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:left-4">
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => step(1)} aria-label="Next"
-                  className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:right-4">
+                  className="pointer-events-auto absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:right-4">
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               </>

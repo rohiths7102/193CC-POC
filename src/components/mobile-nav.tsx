@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -47,16 +47,33 @@ export function MobileNav() {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Lock background scroll while the panel is open, and restore on close.
+  const opener = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // While the panel is open: lock background scroll, move focus into it and
+  // keep it there, close on Escape — and hand focus back to the button that
+  // opened it when it closes.
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const from = opener.current;
+    const focusFirst = window.setTimeout(() => panel.current?.querySelector<HTMLElement>("button")?.focus(), 30);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Tab") return;
+      const stops = panel.current?.querySelectorAll<HTMLElement>("a[href], button");
+      if (!stops?.length) return;
+      const first = stops[0], last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(focusFirst);
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      from?.focus();
     };
   }, [open]);
 
@@ -64,6 +81,7 @@ export function MobileNav() {
     <>
       <button
         type="button"
+        ref={opener}
         onClick={() => setOpen(true)}
         aria-label="Open menu"
         aria-expanded={open}
@@ -82,7 +100,10 @@ export function MobileNav() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-70 bg-ink-900 sm:hidden"
+            ref={panel}
+            // h-dvh, not inset-0 alone: it follows the phone's toolbar, so the
+            // last link is never under the browser's bottom bar.
+            className="fixed inset-x-0 top-0 z-70 h-dvh bg-ink-900 sm:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -91,7 +112,7 @@ export function MobileNav() {
             aria-modal="true"
             aria-label="Site menu"
           >
-            <div className="flex h-full flex-col">
+            <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
               <div className="flex items-center justify-between px-6 py-4">
                 <Link href="/" onClick={() => setOpen(false)} className="flex min-h-11 items-center text-sm">
                   <Logo size={36} />

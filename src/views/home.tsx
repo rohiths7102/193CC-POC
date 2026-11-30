@@ -102,7 +102,7 @@ export async function HomeView() {
 
   return (
     <MagazineMotion>
-      <main className="relative isolate overflow-x-clip font-body text-copy">
+      <div className="relative isolate overflow-x-clip font-body text-copy">
         <ChapterRail
           chapters={[
             { id: "consortium", n: "01", title: "The Consortium" },
@@ -117,6 +117,9 @@ export async function HomeView() {
         <PreloaderGate />
         <SiteHeader />
         <ReadingRule />
+        {/* Header above and footer below are siblings of <main>, so each is
+            its own landmark. */}
+        <main id="main">
 
         {/* ─── COVER ─────────────────────────────────────────────── */}
         <section className="on-dark relative -mt-18 flex min-h-svh flex-col justify-end overflow-hidden bg-night text-night-copy">
@@ -637,6 +640,8 @@ export async function HomeView() {
           </div>
         </section>
 
+        </main>
+
         {/* ─── COLOPHON ──────────────────────────────────────────── */}
         <footer className="bg-paper-deep">
           <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-12">
@@ -673,7 +678,10 @@ export async function HomeView() {
                 122 Leadenhall Street, London EC3V 4AB
               </p>
               <p className="mt-3 text-copy-muted">Companies House 14499310</p>
-              <Link href="/privacy" className="mt-3 inline-block transition-colors duration-[var(--duration-quick)] hover:text-accent">
+              <Link href="/gallery" className="mt-3 block transition-colors duration-[var(--duration-quick)] hover:text-accent">
+                Gallery
+              </Link>
+              <Link href="/privacy" className="mt-1 inline-block transition-colors duration-[var(--duration-quick)] hover:text-accent">
                 Privacy Policy
               </Link>
             </address>
@@ -685,7 +693,7 @@ export async function HomeView() {
             </p>
           </div>
         </footer>
-      </main>
+      </div>
     </MagazineMotion>
   );
 }

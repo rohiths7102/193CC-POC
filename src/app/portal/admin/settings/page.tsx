@@ -29,12 +29,15 @@ export default async function SettingsPage() {
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         {settings.map((s) => (
-          <GlassCard key={s.key} className="p-6">
-            <p className="font-mono text-sm text-gold-300">{s.key}</p>
+          // min-w-0 + break-all: a long setting key is one unbreakable word, and
+          // a grid item will not shrink below its content — on a phone the
+          // card pushed the whole page 41px wider than the screen.
+          <GlassCard key={s.key} className="min-w-0 p-6">
+            <p className="break-all font-mono text-sm text-gold-300">{s.key}</p>
             <p className="mt-1 text-xs text-mist">{DESCRIPTIONS[s.key] ?? ""}</p>
-            <form action={saveSettingAction} className="mt-4 flex gap-2">
+            <form action={saveSettingAction} className="mt-4 flex min-w-0 gap-2">
               <input type="hidden" name="key" value={s.key} />
-              <input name="value" defaultValue={JSON.stringify(s.value).replace(/^"|"$/g, "")} className={inputCls} />
+              <input name="value" defaultValue={JSON.stringify(s.value).replace(/^"|"$/g, "")} className={`${inputCls} min-w-0 flex-1`} />
               <Button size="sm" variant="ghost">Save</Button>
             </form>
           </GlassCard>

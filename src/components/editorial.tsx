@@ -41,7 +41,7 @@ export function GuideShell({
           </figcaption>
         </figure>
       )}
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-6 ${hero ? "pb-16 pt-6" : "py-16"}`}>
+      <main id="main" className={`mx-auto w-full max-w-3xl flex-1 px-6 ${hero ? "pb-16 pt-6" : "py-16"}`}>
         {/* min-h-11 with -mx-2/px-2 cancelling out, so the hit box reaches the
             44px floor while the icon and text stay on the same pixels. This is
             the only "up" affordance on the editorial pages besides the logo. */}

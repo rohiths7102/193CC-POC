@@ -13,7 +13,7 @@ export const metadata = { title: "Member Sign In", robots: { index: false, follo
 
 export default function LoginPage() {
   return (
-    <main className="relative mx-auto flex min-h-svh max-w-md flex-col justify-center px-5 py-8 sm:px-6 sm:py-16">
+    <main id="main" className="relative mx-auto flex min-h-svh max-w-md flex-col justify-center px-5 py-8 sm:px-6 sm:py-16">
       {/* The Palace at dusk behind the door, dimmed into the Lords palette. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20">
         <Image src="/images/westminster-dusk.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
@@ -24,7 +24,7 @@ export default function LoginPage() {
       <Link href="/" className="relative z-10 mb-8 inline-flex min-h-11 items-center gap-2 text-sm text-mist hover:text-ivory-100 lg:min-h-0">
         <ArrowLeft className="h-4 w-4" /> Back to site
       </Link>
-      <Reveal>
+      <Reveal immediate>
         <div className="relative z-10 mb-8 flex justify-center">
           <Logo size={56} stacked className="text-lg" />
         </div>

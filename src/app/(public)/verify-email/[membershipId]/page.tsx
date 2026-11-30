@@ -41,7 +41,7 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={2} />
       <Reveal>
         <div className="mt-8 flex items-center gap-3">

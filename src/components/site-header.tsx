@@ -26,6 +26,11 @@ export function SiteHeader() {
   }, []);
 
   return (
+    <>
+    {/* First stop for a keyboard: past the navigation, to the page itself. */}
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-paper focus:px-5 focus:py-3 focus:text-sm focus:text-ivory-50 focus:outline-2 focus:outline-gold-300">
+      Skip to content
+    </a>
     <header
       className={`nav-hero sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-500 ${
         scrolled ? "on-dark is-scrolled border-hairline bg-night/85 backdrop-blur-md" : "on-dark border-transparent bg-transparent"
@@ -56,5 +61,6 @@ export function SiteHeader() {
         </IntroReveal>
       </div>
     </header>
+    </>
   );
 }

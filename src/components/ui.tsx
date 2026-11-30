@@ -165,7 +165,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
         role="region"
         aria-label="Table — scrolls sideways"
         tabIndex={0}
-        className="overflow-x-auto rounded-2xl bg-[linear-gradient(to_left,rgba(255,255,255,0.96),transparent)] bg-right bg-no-repeat bg-local bg-size-[40px_100%] lg:bg-none"
+        className="overflow-x-auto rounded-2xl bg-[linear-gradient(to_left,var(--color-line),transparent)] bg-right bg-no-repeat bg-local bg-size-[40px_100%] lg:bg-none"
       >
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>

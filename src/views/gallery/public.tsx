@@ -19,7 +19,7 @@ export async function GalleryView() {
     <div className="flex min-h-svh flex-col">
       <PublicHeader />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
-        <Reveal>
+        <Reveal immediate>
           <p className="font-mono text-xs uppercase tracking-widest text-mist">Gallery</p>
           <h1 className="mt-3 font-headline text-5xl text-ivory-50 md:text-6xl">
             The Consortium, <em className="text-gilt">in pictures</em>
@@ -91,7 +91,7 @@ export async function AlbumView({ slug }: { slug: string }) {
         <Link href="/gallery" className="inline-flex min-h-11 items-center gap-2 text-sm text-mist transition-colors duration-[var(--duration-quick)] ease-editorial hover:text-ivory-100">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All albums
         </Link>
-        <Reveal>
+        <Reveal immediate>
           <p className="mt-4 font-mono text-xs uppercase tracking-widest text-mist">
             {[album.category, album.eventDate ? ukDate(album.eventDate) : null].filter(Boolean).join(" · ")}
           </p>

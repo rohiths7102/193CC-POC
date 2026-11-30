@@ -30,7 +30,7 @@ export function CountryBand() {
   const back = useTransform(scrollYProgress, [0, 1], ["-35%", "0%"]);
 
   return (
-    <div ref={ref} className="overflow-hidden py-6" aria-label="Open to enterprises from all 193 UN member states">
+    <div ref={ref} role="group" className="overflow-hidden py-6" aria-label="Open to enterprises from all 193 UN member states">
       {ROWS.map((row, r) => (
         <motion.ul
           key={r}

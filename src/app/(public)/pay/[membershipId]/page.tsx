@@ -39,7 +39,7 @@ export default async function PayPage({ params }: { params: Promise<{ membership
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={4} />
       <Reveal>
         <div className="mt-8 flex flex-wrap items-center gap-3">

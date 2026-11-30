@@ -5,8 +5,17 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /** Scroll-triggered entrance. */
 export function Reveal({
-  children, delay = 0, y = 26, className,
-}: { children: ReactNode; delay?: number; y?: number; className?: string }) {
+  children, delay = 0, y = 26, className, immediate = false,
+}: {
+  children: ReactNode; delay?: number; y?: number; className?: string;
+  /** For the first thing on a page. A reveal starts at opacity 0 in the
+   *  server's HTML and only shows once the scripts have run — so a page's
+   *  main heading inside one is invisible (and the browser's "largest
+   *  contentful paint" waits) until hydration. Measured: 4.7 s → see
+   *  obsidian/knowledge/fix-catalog.md. `immediate` renders it in place. */
+  immediate?: boolean;
+}) {
+  if (immediate) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}

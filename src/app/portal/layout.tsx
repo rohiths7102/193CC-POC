@@ -45,6 +45,12 @@ const NAV: Record<string, NavItem[]> = {
   ],
 };
 
+// Each console page names itself in the browser tab; none is ever indexed.
+export const metadata = {
+  title: { default: "Member portal", template: "%s · 193 CC portal" },
+  robots: { index: false, follow: false },
+};
+
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   // Everyone has the bell; the count is how many they have not read.

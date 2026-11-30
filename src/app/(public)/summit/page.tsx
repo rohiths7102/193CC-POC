@@ -9,7 +9,9 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { Countdown } from "@/components/showcase";
 import { GuideShell, GuideSection, Callout, FaqBlock, GuideCta } from "@/components/editorial";
 
-export const dynamic = "force-dynamic";
+// Served from cache and rebuilt at most every 5 minutes; staff changes to
+// the Summit and its places refresh it at once (revalidatePublic in src/server/actions/staff.ts).
+export const revalidate = 300;
 
 export const metadata = {
   title: "UK Investors Summit — Pitch, Launch or Be Recognised",
@@ -70,7 +72,7 @@ export default async function SummitHub() {
 
       {/* Next summit — live from the platform */}
       {next?.summit ? (
-        <Reveal>
+        <Reveal immediate>
           <section>
             <GlassCard strong className="p-7">
               <div className="flex flex-wrap items-center justify-between gap-4">

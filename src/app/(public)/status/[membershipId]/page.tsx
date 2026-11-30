@@ -40,7 +40,7 @@ export default async function StatusPage({ params }: { params: Promise<{ members
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={active ? 5 : 4} />
       <Reveal>
         <GlassCard strong className="mt-8 p-8 text-center">

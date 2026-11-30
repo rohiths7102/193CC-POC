@@ -52,7 +52,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
   const article = member.articles[0];
 
   return (
-    <main className="relative min-h-svh overflow-hidden">
+    <main id="main" className="relative min-h-svh overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="aurora animate-aurora left-[10%] -top-16 h-104 w-104 bg-ink-600" />
         <div className="aurora animate-aurora right-[5%] top-64 h-88 w-88 bg-gold-700/40 [animation-delay:-8s]" />

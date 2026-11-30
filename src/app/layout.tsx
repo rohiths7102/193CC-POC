@@ -14,16 +14,21 @@ const display = Roboto_Condensed({
   subsets: ["latin"],
   weight: ["100", "300", "400", "700"],
   variable: "--font-roboto-condensed",
+  // Not preloaded: every preloaded font competes with the hero image for the
+  // first connection. These still load as soon as the CSS asks for them.
+  preload: false,
 });
 const sans = Roboto({
   subsets: ["latin"],
   weight: ["300", "400", "500", "700"],
   variable: "--font-roboto",
+  preload: false,
 });
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
+  preload: false,
 });
 
 // Editorial redesign (ADR-0030): a high-contrast display serif for headlines

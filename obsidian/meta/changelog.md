@@ -16,6 +16,54 @@ For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
 
+## 2026-12-01 — Accessibility, navigation, responsiveness and load (measured)
+
+Measured with `yarn qa:lh` / `yarn qa:axe` on a local production build
+(localhost — confirm on the live host), and a scripted sweep.
+
+| | Before | After |
+|---|---|---|
+| `/` desktop | P 95 · A 96 · TBT 37 ms | P 96 · **A 100** · TBT 11 ms (5 runs) |
+| `/` mobile | P 74 · A 96 · TBT 250 ms · LCP 4.9 s | P 78 · **A 100** · TBT 146 ms · LCP 4.6 s (5 runs) |
+| `/join` mobile | P 80 · LCP 4.8 s | P 86 · LCP 3.6 s |
+| `/gallery` mobile | P 80 · LCP 4.8 s | P 85 · LCP 4.0 s |
+| `/summit` desktop | — | P 99 · A 100 |
+
+**Mobile Performance is still under the 90 bar on every page measured.** The
+remaining cost is script work before first paint on a simulated slow phone;
+the home page's intro and animation code is the next place to look.
+
+- **Accessibility 96 → 100 on `/`:** `aria-label` was on `<p>`/`<span>`/`<div>`
+  (not allowed) in `ScrollWords`, `Scramble` and the country band — now a
+  visually-hidden copy of the text, or `role="group"`.
+- **Skip link** on every public page; every `<main>` is `id="main"`. On the home
+  page the header and footer are now outside `<main>`.
+- **Mobile menu:** follows the visible viewport (`h-dvh` + safe areas), takes
+  focus, keeps it, gives it back on close.
+- **First heading renders at once** on `/join`, `/join/[code]`, `/summit`,
+  `/events/house-of-lords`, `/login`, the password pages and the gallery
+  (`<Reveal immediate>`) — see [[fix-catalog]].
+- **`/`, `/join`, `/summit`, `/events/house-of-lords` are cached** (rebuilt at
+  most every 5 minutes, and at once when staff change a price, a Summit or a
+  slot) instead of rendered per request. They no longer wait on the database
+  for each visitor.
+- **Fonts:** only the headline and body families are preloaded; three others
+  load on demand. **Hero image:** `preload` + `fetchPriority="high"` (`priority`
+  is deprecated in Next 16).
+- **Living background:** starts when the browser is idle, is a still frame in
+  the portal, and no longer reallocates on a phone's toolbar resize.
+- **Admin → Settings no longer scrolls sideways on a phone** (was 41 px wide).
+  Table scroll cue is a theme colour (was a white strip). Background film has
+  a pause button. Portal pages have their own tab titles and are `noindex`;
+  the portal has its own error screen that keeps the menu.
+- **Sweep:** 26 pages × phone / tablet / desktop — no sideways scroll, no
+  errors. `yarn qa:axe` (contrast, target size) passes at rest on `/`,
+  `/gallery`, `/join`, `/login`, `/summit`, desktop and mobile.
+
+Not done: opened on a real phone; Safari/WebKit (the engine could not be
+downloaded here); the contrast scan on signed-in portal pages; pagination on
+admin lists; the design conversion of the ported pages (ADR-0029/0030).
+
 ## 2026-12-01 — Gallery, permanent file storage, Activity dashboard, notifications
 
 ADR-0037 / ADR-0038. Notes: [[gallery]], [[file-storage]],

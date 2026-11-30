@@ -30,7 +30,7 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={3} />
       <Reveal>
         {/* flex-wrap + an atomic chip: at 375px all three items shrank to

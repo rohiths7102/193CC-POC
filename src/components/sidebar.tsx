@@ -317,7 +317,7 @@ export function PortalShell({
       )}
 
       {/* Content */}
-      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-5 pb-16 pt-20 md:px-10 lg:pt-8">
+      <main id="main" className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-5 pb-16 pt-20 md:px-10 lg:pt-8">
         <div className="mb-6 hidden items-center justify-end gap-3 lg:flex">
           {notice && <DemoTag>{notice}</DemoTag>}
         </div>

@@ -18,6 +18,11 @@ import { sendMail } from "@/server/mail";
 import { checkCompany } from "@/server/companies-house";
 import type { ArticleStatus, LeadStage, VideoStatus } from "@prisma/client";
 
+/** The cached marketing pages that show prices, the Summit and its places. */
+function revalidatePublic() {
+  for (const p of ["/", "/summit", "/join", "/events/house-of-lords"]) revalidatePath(p);
+}
+
 // ── Admin: wallet & unlock overrides (reason mandatory, audited) ──
 export async function manualUnlockAction(_prev: { error?: string } | undefined, formData: FormData) {
   const admin = await requireUser("manage_all_memberships");
@@ -109,6 +114,7 @@ export async function sendPaymentLinkAction(formData: FormData) {
 export async function confirmSlotAction(formData: FormData) {
   const actor = await requireUser("approve_intent_waitlist");
   await confirmApplication(String(formData.get("applicationId")), { id: actor.id, name: actor.name });
+  revalidatePublic();
   revalidatePath("/portal/admin/summit");
 }
 
@@ -117,6 +123,7 @@ export async function cancelSlotAction(_prev: { error?: string } | undefined, fo
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required to cancel a slot." };
   await cancelApplication(String(formData.get("applicationId")), { id: actor.id, name: actor.name }, reason);
+  revalidatePublic();
   revalidatePath("/portal/admin/summit");
   return {};
 }
@@ -291,6 +298,7 @@ export async function createSummitAction(_prev: { error?: string } | undefined, 
     entityType: "Event", entityId: event.id, after: { name, venue, capacity },
   });
   revalidatePath("/portal/admin/summit");
+  revalidatePublic();
   return {};
 }
 
@@ -401,6 +409,7 @@ export async function updatePriceAction(_prev: { error?: string } | undefined, f
     before: { priceMinor: before.priceMinor }, after: { priceMinor: price },
   });
   revalidatePath("/portal/admin/settings");
+  revalidatePublic();
   return {};
 }
 

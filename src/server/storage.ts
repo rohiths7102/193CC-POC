@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import os from "os";
+import { getServerEnv } from "@/env";
 
 /**
  * Upload store for member documents, logos and profile pictures.
@@ -14,7 +15,7 @@ import os from "os";
  * requests. That is acceptable for a demo and unacceptable for production:
  * swap this one function for S3 / Vercel Blob at go-live.
  */
-const ON_SERVERLESS = Boolean(process.env.VERCEL);
+const ON_SERVERLESS = Boolean(getServerEnv().VERCEL);
 const ROOT = ON_SERVERLESS
   ? path.join(os.tmpdir(), "membership-storage")
   : path.join(process.cwd(), "storage");

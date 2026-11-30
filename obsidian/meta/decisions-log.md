@@ -17,6 +17,40 @@ Template: [[templates/adr-note]].
 
 ---
 
+## ADR-0034 — State changes are locked transactions; sessions and limits live in Postgres
+
+**Status:** Accepted · 2026-11-30 · full note: [[integrity]]
+
+**Decision.**
+1. Anything that moves money or a membership's state runs in `atomic()`
+   (`src/server/tx.ts`): take the row lock, check state under it, write ledger
+   + status + audit through the transaction, and push email / network calls to
+   run after commit.
+2. The database carries its own guarantees, created by migration: append-only
+   triggers on the ledger and audit log, a unique key per instalment, the price
+   frozen on the membership.
+3. Sign-in state is a `Session` row the cookie points at; rate limits are rows
+   in `RateLimit`; the scheduler's mutual exclusion is a `JobLease` row.
+
+**Why.** The ported code checked a status, then wrote, in separate statements —
+two requests could both pass the check. In-memory limiters and a stateless
+7-day cookie do nothing across serverless instances and cannot be revoked.
+Everything is kept in Postgres rather than adding Redis: the volumes are small,
+it is one fewer service to run and secure, and it is transactional with the
+data it protects.
+
+**Rejected.** A `PAYMENT_PROCESSING` status as the claim (a crashed request
+strands the row; a row lock releases itself). A partial unique index for "one
+live unlock per benefit" (Prisma's diff would try to drop it on the next
+migration; the user lock gives the same guarantee). Advisory locks for the
+scheduler (they pin a pooled connection for the whole run).
+
+**Consequences.** New state-changing code follows the pattern in [[integrity]]
+and adds a case to `scripts/integrity-check.ts`. A real payment gateway's
+webhook handler keeps the shape of `mockCardPayment`. One extra indexed read
+per authenticated request (the session row, which also returns the user).
+Deploying this signs every user out once.
+
 ## ADR-0033 — A membership id is an address, not a credential
 
 **Status:** Accepted · 2026-11-30

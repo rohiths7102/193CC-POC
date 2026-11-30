@@ -7,6 +7,7 @@ import { Reveal } from "@/components/motion";
 import { Steps } from "@/components/steps";
 import { EmailCodeForm } from "@/components/forms";
 import { PublicHeader, PublicFooter } from "@/components/public-chrome";
+import { getServerEnv } from "@/env";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
   // moment real delivery (Postmark) is configured.
   // Only the staff member handling THIS enrolment (or an admin) ever gets it.
   const staffDemoCode =
-    access.asStaff && !process.env.POSTMARK_SERVER_TOKEN ? m.user.emailCode : null;
+    access.asStaff && !getServerEnv().POSTMARK_SERVER_TOKEN ? m.user.emailCode : null;
 
   // Mask the address: r••••@gmail.com
   const [local, domain] = m.user.email.split("@");

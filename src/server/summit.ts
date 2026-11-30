@@ -3,6 +3,7 @@ import { SlotStatus } from "@prisma/client";
 import { db } from "./db";
 import { audit } from "./audit";
 import { sendMail } from "./mail";
+import { atomic, lockSummitCategory } from "./tx";
 
 async function offerWindowHours(): Promise<number> {
   const s = await db.setting.findUnique({ where: { key: "summit.waitlist_offer_hours" } });
@@ -22,10 +23,13 @@ export async function submitIntent(userId: string, applicationId: string, intent
     throw new Error("The submission deadline for this Summit has passed.");
   }
 
-  await db.slotApplication.update({
-    where: { id: applicationId },
+  // Conditional write: a double submit, or a deadline sweep that expired the
+  // invitation a moment ago, matches nothing and is refused.
+  const claim = await db.slotApplication.updateMany({
+    where: { id: applicationId, status: "INVITED" },
     data: { status: "INTENT_SUBMITTED", intentLetterPath, submittedAt: new Date() },
   });
+  if (claim.count === 0) throw new Error("This application is no longer open for submission.");
   await audit({
     actorId: userId, actorName: app.user.name, action: "slot.intent_submitted",
     entityType: "SlotApplication", entityId: applicationId,
@@ -36,22 +40,26 @@ export async function submitIntent(userId: string, applicationId: string, intent
 }
 
 /**
- * Confirm an application against category capacity. Runs in a SERIALIZABLE
- * transaction with a row lock on the category so two simultaneous
- * confirmations can never exceed 15 — the DB is the last line of defence.
- * Full category → WAITLISTED with a queue position.
+ * Confirm an application against category capacity. Everything that decides
+ * a place in a category — confirm, cancel, promote — takes that category's
+ * row lock first and reads the application's state only once it holds it, so
+ * simultaneous decisions queue and can never exceed capacity or overwrite
+ * one another. Full category → WAITLISTED with a queue position.
  */
 export async function confirmApplication(applicationId: string, decider: { id: string; name: string }) {
+  // The category never changes for an application, so it is safe to read
+  // before the lock; the application's status is not.
+  const { categoryId } = await db.slotApplication.findUniqueOrThrow({
+    where: { id: applicationId }, select: { categoryId: true },
+  });
   const result = await db.$transaction(async (tx) => {
+    await lockSummitCategory(tx, categoryId);
     const app = await tx.slotApplication.findUniqueOrThrow({
       where: { id: applicationId }, include: { category: true, user: true },
     });
     if (!["INTENT_SUBMITTED", "OFFERED", "WAITLISTED"].includes(app.status)) {
       throw new Error(`Cannot confirm from state ${app.status}`);
     }
-
-    // Row lock — serialises concurrent confirmations per category.
-    await tx.$queryRaw`SELECT id FROM "SummitCategory" WHERE id = ${app.categoryId} FOR UPDATE`;
 
     const confirmed = await tx.slotApplication.count({
       where: { categoryId: app.categoryId, status: "CONFIRMED" },
@@ -94,17 +102,27 @@ export async function confirmApplication(applicationId: string, decider: { id: s
 
 /** Cancellation frees a slot → promote exactly one waitlisted applicant (48h offer or instant, per setting). */
 export async function cancelApplication(applicationId: string, actor: { id: string; name: string }, reason: string) {
-  const app = await db.slotApplication.findUniqueOrThrow({
-    where: { id: applicationId }, include: { category: true, user: true },
+  const { categoryId } = await db.slotApplication.findUniqueOrThrow({
+    where: { id: applicationId }, select: { categoryId: true },
   });
-  const wasConfirmed = app.status === "CONFIRMED";
-  await db.slotApplication.update({ where: { id: applicationId }, data: { status: "CANCELLED" } });
-  await audit({
-    actorId: actor.id, actorName: actor.name, action: "slot.cancel",
-    entityType: "SlotApplication", entityId: applicationId,
-    after: { member: app.user.name, category: app.category.kind }, reason,
+  await atomic(async (tx, after) => {
+    await lockSummitCategory(tx, categoryId);
+    const app = await tx.slotApplication.findUniqueOrThrow({
+      where: { id: applicationId }, include: { category: true, user: true },
+    });
+    // Cancelling twice frees one seat, not two.
+    if (app.status === "CANCELLED") return;
+    const wasConfirmed = app.status === "CONFIRMED";
+    await tx.slotApplication.update({
+      where: { id: applicationId }, data: { status: "CANCELLED", waitlistPos: null, offerExpiresAt: null },
+    });
+    await audit({
+      actorId: actor.id, actorName: actor.name, action: "slot.cancel",
+      entityType: "SlotApplication", entityId: applicationId,
+      after: { member: app.user.name, category: app.category.kind }, reason,
+    }, tx);
+    if (wasConfirmed) after.push(() => promoteNext(categoryId));
   });
-  if (wasConfirmed) await promoteNext(app.categoryId);
 }
 
 /** Serialized promotion — one freed slot promotes exactly one applicant. */
@@ -113,9 +131,11 @@ export async function promoteNext(categoryId: string) {
   const next = await db.slotApplication.findFirst({
     where: { categoryId, status: "WAITLISTED" },
     orderBy: { waitlistPos: "asc" },
-    include: { user: true, category: true },
+    include: { user: true, category: { include: { summit: { include: { event: true } } } } },
   });
   if (!next) return;
+  // Nobody is offered a place at an event that has already started.
+  if (next.category.summit.event.startsAt <= new Date()) return;
 
   // Conditional update = claim: if a concurrent run already promoted this
   // applicant, nothing matches and we stop (no duplicate offer email).

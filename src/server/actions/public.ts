@@ -3,33 +3,45 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { createSession, currentUser, destroySession, verifyPassword } from "@/server/auth";
+import { headers } from "next/headers";
+import { burnPasswordCheck, createSession, currentUser, destroySession, verifyPassword } from "@/server/auth";
+import { clearLimit, clientIp, ipFrom, isLimited, rateLimit } from "@/server/rate-limit";
+import { requestPasswordReset, resetPassword } from "@/server/password-reset";
 import { enrolmentAccess, safeEnrolmentReturn } from "@/server/enrolment-access";
 import { ROLE_HOME } from "@/server/rbac";
 import { startEnrolment, markSigned, mockCardPayment, startDirectDebit } from "@/server/enrolment";
 import { checkCompany, isValidCompanyNumber } from "@/server/companies-house";
 import { issueEmailCode, confirmEmailCode } from "@/server/email-verification";
 
-// Brute-force guard: 5 failures per identity per 15 minutes (in-memory; move
-// to Redis if the app is ever scaled beyond one node).
-const loginFails = new Map<string, { n: number; until: number }>();
+// Brute-force guard, counted in Postgres so it holds across instances and
+// restarts (src/server/rate-limit.ts). Failed sign-ins are counted three ways:
+//  - this address from this network: 5 → the ordinary "you mistyped" lock,
+//    which someone elsewhere cannot trigger against you
+//  - this address from anywhere: 20 → a spread-out attack on one account
+//  - this network against any address: 50 → password spraying
+const WINDOW = 15 * 60;
+const TOO_MANY = { error: "Too many attempts — try again in a few minutes." };
 
 export async function loginAction(_prev: { error?: string } | undefined, formData: FormData) {
-  const email = String(formData.get("email") ?? "").toLowerCase().trim();
-  const password = String(formData.get("password") ?? "");
+  const email = String(formData.get("email") ?? "").toLowerCase().trim().slice(0, 254);
+  const password = String(formData.get("password") ?? "").slice(0, 200);
+  const ip = await clientIp();
 
-  const gate = loginFails.get(email);
-  if (gate && gate.n >= 5 && Date.now() < gate.until) {
-    return { error: "Too many attempts — try again in a few minutes." };
-  }
+  if (
+    (await isLimited("login-pair", `${email}|${ip}`, 5)) ||
+    (await isLimited("login-email", email, 20)) ||
+    (await isLimited("login-ip", ip, 50))
+  ) return TOO_MANY;
 
   const user = await db.user.findUnique({ where: { email } });
+  if (!user) await burnPasswordCheck(password); // same time taken as a real check
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    const prev = loginFails.get(email);
-    loginFails.set(email, { n: (prev?.n ?? 0) + 1, until: Date.now() + 15 * 60_000 });
+    await rateLimit("login-pair", `${email}|${ip}`, 5, WINDOW);
+    await rateLimit("login-email", email, 20, WINDOW);
+    await rateLimit("login-ip", ip, 50, WINDOW);
     return { error: "Invalid email or password." };
   }
-  loginFails.delete(email);
+  await clearLimit("login-pair", `${email}|${ip}`);
   if (user.status === "SUSPENDED") return { error: "This account is suspended." };
   await createSession(user.id, user.role);
   // Someone sent here from an enrolment step goes back to it; the step
@@ -47,6 +59,9 @@ export async function logoutAction() {
  *  persisted here; the authoritative check re-runs inside startEnrolment(). */
 export async function previewCompanyCheckAction(orgNumber: string, orgName: string, applicantName = "") {
   if (!orgNumber?.trim() || !orgName?.trim()) return null;
+  // Public and unauthenticated: capped per visitor so it cannot be used to
+  // spend the Companies House quota that real verifications depend on.
+  if (!(await rateLimit("ch-preview", await clientIp(), 40, 5 * 60)).ok) return null;
   return checkCompany(orgNumber.trim(), orgName.trim(), applicantName.trim());
 }
 
@@ -55,6 +70,11 @@ export async function resendEmailCodeAction(_prev: { error?: string; sent?: bool
   const membershipId = String(formData.get("membershipId"));
   const m = await db.membership.findUnique({ where: { id: membershipId } });
   if (!m || !(await enrolmentAccess(m))) return { error: "Application not found." };
+  // One a minute, five an hour — a code cannot be used to flood an inbox.
+  if (
+    !(await rateLimit("email-resend-min", m.userId, 1, 60)).ok ||
+    !(await rateLimit("email-resend-hour", m.userId, 5, 3600)).ok
+  ) return { error: "A code was sent a moment ago — wait a minute before asking for another." };
   await issueEmailCode(m.userId);
   return { sent: true };
 }
@@ -170,7 +190,10 @@ export async function signContractAction(_prev: { error?: string } | undefined, 
   const m = await db.membership.findUnique({ where: { id: membershipId }, include: { user: true } });
   if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
   try {
-    await markSigned(membershipId, signerName, m.user.email);
+    const h = await headers();
+    await markSigned(membershipId, signerName.slice(0, 120), m.user.email, {
+      ip: ipFrom(h), userAgent: h.get("user-agent") ?? undefined,
+    });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not sign." };
   }
@@ -200,4 +223,31 @@ export async function payDirectDebitAction(_prev: { error?: string } | undefined
     return { error: e instanceof Error ? e.message : "Could not set up Direct Debit." };
   }
   redirect(`/status/${membershipId}`);
+}
+
+/** Step 1 of password recovery. Always answers the same way, so it cannot be
+ *  used to find out which addresses have accounts. */
+export async function forgotPasswordAction(_prev: { error?: string; sent?: boolean } | undefined, formData: FormData) {
+  const email = String(formData.get("email") ?? "").toLowerCase().trim().slice(0, 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter your email address." };
+  const ip = await clientIp();
+  const allowed =
+    (await rateLimit("reset-email", email, 3, 3600)).ok && (await rateLimit("reset-ip", ip, 10, 3600)).ok;
+  if (allowed) await requestPasswordReset(email);
+  return { sent: true };
+}
+
+const NewPassword = z.object({
+  password: z.string().min(8, "Password must be at least 8 characters.").max(200),
+  confirm: z.string(),
+}).refine((v) => v.password === v.confirm, { message: "The two passwords do not match." });
+
+/** Step 2: the emailed link. Single use; signs the account out everywhere. */
+export async function resetPasswordAction(_prev: { error?: string } | undefined, formData: FormData) {
+  const parsed = NewPassword.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await rateLimit("reset-use", await clientIp(), 10, 3600)).ok) return TOO_MANY;
+  const { ok } = await resetPassword(String(formData.get("token") ?? ""), parsed.data.password);
+  if (!ok) return { error: "This link has expired or has already been used. Ask for a new one." };
+  redirect("/login?reset=1");
 }

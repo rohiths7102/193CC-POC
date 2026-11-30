@@ -6,6 +6,7 @@ import { Reveal } from "@/components/motion";
 import { LoginForm } from "@/components/forms";
 import { Logo } from "@/components/logo";
 import Image from "next/image";
+import { getServerEnv } from "@/env";
 
 // A members-only door has no search value — keep it out of the index.
 export const metadata = { title: "Member Sign In", robots: { index: false, follow: true } };
@@ -35,7 +36,12 @@ export default function LoginPage() {
             </div>
             {/* Reads ?next= on the client, so the page itself stays static. */}
             <Suspense><LoginForm /></Suspense>
-            <p className="mt-5 border-t hairline pt-4 text-center text-xs text-mist">
+            <p className="mt-4 text-center text-xs text-mist">
+              <Link href="/forgot-password" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">
+                Forgot your password?
+              </Link>
+            </p>
+            <p className="mt-4 border-t hairline pt-4 text-center text-xs text-mist">
               Not a member yet?{" "}
               <Link href="/join" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">
                 Become a member
@@ -46,7 +52,7 @@ export default function LoginPage() {
       </Reveal>
       {/* Demo credentials are shown ONLY on local machines. On any deployed
           host they stay hidden so a public URL doesn't hand out admin access. */}
-      {process.env.SHOW_DEMO_LOGINS === "true" && (
+      {getServerEnv().SHOW_DEMO_LOGINS === "true" && (
         <p className="relative z-10 mt-6 text-center text-xs leading-5 text-mist">
           Demo logins · password <code className="text-gold-300">Demo123!</code><br />
           admin@platform.demo · sales@platform.demo · mentor@platform.demo<br />

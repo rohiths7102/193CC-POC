@@ -99,6 +99,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
                   {m.paymentPlan && m.paymentPlan.status === "ACTIVE" && (
                     <form action={collectInstalmentAction}>
                       <input type="hidden" name="membershipId" value={m.id} />
+                      <input type="hidden" name="instalment" value={m.paymentPlan.collected + 1} />
                       <Button size="sm" variant="dark">Collect next instalment</Button>
                     </form>
                   )}

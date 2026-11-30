@@ -8,6 +8,7 @@ import { Button, Field, inputCls, DemoTag } from "@/components/ui";
 import {
   loginAction, startEnrolmentAction, signContractAction, payCardAction, payDirectDebitAction,
   previewCompanyCheckAction, confirmEmailCodeAction, resendEmailCodeAction,
+  forgotPasswordAction, resetPasswordAction,
 } from "@/server/actions/public";
 import {
   submitIntentAction, bookSessionAction, saveArticleAction, submitVideoBriefAction, savePitchAction,
@@ -49,14 +50,53 @@ export function LoginForm() {
   const [state, action] = useActionState(loginAction as FormAction, undefined);
   // Set when an enrolment step sent a signed-out visitor here; the server
   // validates it before using it (safeEnrolmentReturn).
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
   return (
     <form action={action} className="space-y-4">
       {next && <input type="hidden" name="next" value={next} />}
+      {params.get("reset") && (
+        <p role="status" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm text-ivory-100">
+          Your password has been changed. Sign in with the new one.
+        </p>
+      )}
       <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@company.com" /></Field>
       <Field label="Password"><input name="password" type="password" required autoComplete="current-password" className={inputCls} placeholder="••••••••" /></Field>
       <FormError error={state?.error} />
       <Submit size="lg">Sign in</Submit>
+    </form>
+  );
+}
+
+/** Ask for a reset link. The answer is the same whether or not the address
+ *  has an account — the form never reveals who is a member. */
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(forgotPasswordAction, undefined);
+  if (state?.sent) {
+    return (
+      <p role="status" className="text-sm leading-6 text-ivory-100">
+        If that address has an account, a reset link is on its way. It works once and expires in 30 minutes.
+      </p>
+    );
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@company.com" /></Field>
+      <FormError error={state?.error} />
+      <Submit size="lg">Send reset link</Submit>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action] = useActionState(resetPasswordAction as FormAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
+      <Field label="New password"><input name="password" type="password" required minLength={8} autoComplete="new-password" className={inputCls} placeholder="At least 8 characters" /></Field>
+      <Field label="Repeat new password"><input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={inputCls} placeholder="••••••••" /></Field>
+      <FormError error={state?.error} />
+      <Submit size="lg">Change password</Submit>
     </form>
   );
 }

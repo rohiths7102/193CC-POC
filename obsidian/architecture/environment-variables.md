@@ -1,6 +1,6 @@
 ---
 tags: [architecture, config, stable]
-updated: 2026-10-06
+updated: 2026-11-30
 ---
 
 # Environment Variables
@@ -11,7 +11,10 @@ Rules for handling configuration and secrets.
 
 - Store all secrets in **`.env.local`** — never commit it (it is git-ignored).
 - Document every required variable in **`.env.example`** (committed, no real values).
-- Reference variables in code via `process.env.VARIABLE_NAME`.
+- Read variables through `src/env.ts` (`getServerEnv()`, `publicEnv`) — never
+  `process.env` directly. `yarn verify` fails on a direct read. Two exceptions,
+  both build-time constants Next replaces in the bundle: `NODE_ENV` and
+  `NEXT_RUNTIME` (`src/instrumentation.ts` depends on that replacement).
 - Prefix with **`NEXT_PUBLIC_`** only if the value is safe to expose to the browser.
   Unprefixed variables are server-only.
 
@@ -23,6 +26,23 @@ Rules for handling configuration and secrets.
 | `VERCEL_PROJECT_PRODUCTION_URL` | server-only (Vercel system) | The project's production domain, no scheme, set by Vercel at build time — the origin fallback. Not set by hand; for a local check: `VERCEL_PROJECT_PRODUCTION_URL=x.vercel.app next build`. |
 | `VERCEL_ENV` | server-only (Vercel system) | `production` / `preview` / `development`. A `production` build **fails** while `siteConfig` holds `TODO:` placeholders. |
 | `CONTACT_ENDPOINT` | server-only | Optional upstream the `/api/contact` route forwards leads to (CRM / webhook). When unset, submissions are logged server-side. See [[api-architecture]]. |
+
+### Platform variables (193 CC)
+
+All server-only, all validated in `src/env.ts`, all documented in `.env.example`.
+
+| Name | Purpose |
+|------|---------|
+| `DATABASE_URL` | Postgres connection (Prisma). Required. |
+| `SESSION_SECRET` | Signs session cookies. **Required in production** — `sessionSecret()` throws without it. Rotating it signs everyone out and makes the API keys stored on Admin → AI assistant unreadable. |
+| `CRON_SECRET` | Bearer secret for `/api/cron/tick`. Unset → the endpoint refuses to run. |
+| `APP_URL` | The site's own base URL (custom domain). Links in emails, share URLs. Falls back to Vercel's / Render's URL. |
+| `UNDER_CONSTRUCTION` | `"true"` → holding page on public routes (production only). |
+| `SHOW_DEMO_LOGINS` | `"true"` → demo sign-ins printed on `/login`. Never on a public host. |
+| `POSTMARK_SERVER_TOKEN`, `MAIL_FROM` | Mail delivery. Without the token, mail is recorded in the Email log only. |
+| `COMPANIES_HOUSE_API_KEY` | Live company lookups. Without it they are simulated and never auto-approve. |
+| `GROQ_API_KEY`, `GEMINI_API_KEY`, `GROQ_BASE_URL` | Assistant; each overrides the value stored in the admin. |
+| `VERCEL`, `RENDER_EXTERNAL_URL` | Host system variables — read, never set by hand. |
 
 Documented in `.env.example` (committed). Validated by `src/env.ts` (zod):
 `publicEnv` for `NEXT_PUBLIC_*` (safe anywhere), `getServerEnv()` for

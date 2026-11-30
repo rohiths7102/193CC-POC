@@ -5,6 +5,8 @@ import { getAssistantConfig } from "@/server/assistant/config";
 import { prepareAnswer } from "@/server/assistant/answer";
 import { ProviderError } from "@/server/assistant/providers";
 import { reindexSite } from "@/server/assistant/knowledge";
+import { getServerEnv } from "@/env";
+import { ipFrom, rateLimit } from "@/server/rate-limit";
 
 /**
  * The public chatbot endpoint.
@@ -27,20 +29,15 @@ const Body = z.object({
     .max(20),
 });
 
-// Per-instance limiter: 20 questions per 10 minutes per visitor.
-const hits = new Map<string, number[]>();
-function limited(id: string) {
-  const now = Date.now();
-  const recent = (hits.get(id) ?? []).filter((t) => now - t < 10 * 60_000);
-  recent.push(now);
-  hits.set(id, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > 20;
-}
+// 20 questions per 10 minutes per visitor, and a ceiling on the whole site
+// per day so a distributed flood cannot run up the model bill. Counters are
+// in Postgres (src/server/rate-limit.ts), shared by every instance.
+const PER_VISITOR = { limit: 20, windowSec: 10 * 60 };
+const SITE_DAILY = { limit: 3000, windowSec: 24 * 3600 };
 
 const ipHash = (req: Request) =>
   createHash("sha256")
-    .update(`${req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local"}:${process.env.SESSION_SECRET ?? ""}`)
+    .update(`${ipFrom(req.headers)}:${getServerEnv().SESSION_SECRET ?? ""}`)
     .digest("hex")
     .slice(0, 24);
 
@@ -59,10 +56,14 @@ export async function POST(req: Request) {
   if (messages[messages.length - 1].role !== "user") return Response.json({ error: "Invalid request." }, { status: 400 });
 
   const who = ipHash(req);
-  if (limited(who)) return Response.json({ error: "You've asked a lot of questions in a short time — please try again in a few minutes." }, { status: 429 });
+  const allowed =
+    (await rateLimit("assistant", who, PER_VISITOR.limit, PER_VISITOR.windowSec)).ok &&
+    (await rateLimit("assistant-site", "all", SITE_DAILY.limit, SITE_DAILY.windowSec)).ok;
+  if (!allowed) return Response.json({ error: "You've asked a lot of questions in a short time — please try again in a few minutes." }, { status: 429 });
 
+  // A conversation can only be continued by the visitor who started it.
   const session =
-    (parsed.data.sessionId && (await db.chatSession.findUnique({ where: { id: parsed.data.sessionId } }))) ||
+    (parsed.data.sessionId && (await db.chatSession.findFirst({ where: { id: parsed.data.sessionId, ipHash: who } }))) ||
     (await db.chatSession.create({ data: { ipHash: who, page: page ?? null } }));
   const question = messages[messages.length - 1].content;
   await db.chatMessage.create({ data: { sessionId: session.id, role: "user", content: question } });

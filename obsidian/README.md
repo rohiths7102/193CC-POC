@@ -56,6 +56,7 @@ humans and AI agents (Claude Code, Cursor).
 - [[api-architecture]] — `app/api` route-handler convention & secret handling
 - [[cms-payload]] — Payload CMS, installed per project into this Next app
 - [[database-supabase]] — Supabase Postgres: connections, keys, RLS, migrations
+- [[integrity]] — **this project's real backend rules**: transactions and row locks, append-only ledger, stored sessions, password reset, rate limits, `yarn test:integrity`
 
 ### 04 — Workflows
 - [[ai-agent-guide]] — rules of engagement for AI agents working in this repo

@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/auth";
-import { manualUnlock } from "@/server/wallet";
-import { credit } from "@/server/wallet";
+import { manualUnlock, credit } from "@/server/wallet";
+import { atomic, lockUser } from "@/server/tx";
 import { confirmApplication, cancelApplication } from "@/server/summit";
 import { startEnrolment, collectNextInstalment, verifyMembership } from "@/server/enrolment";
 import { audit } from "@/server/audit";
@@ -18,10 +18,14 @@ export async function manualUnlockAction(_prev: { error?: string } | undefined, 
   const admin = await requireUser("manage_all_memberships");
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required — it is written to the audit log." };
-  await manualUnlock({
-    adminId: admin.id, adminName: admin.name,
-    userId: String(formData.get("userId")), benefitKey: "main_event_delegate", reason,
-  });
+  try {
+    await manualUnlock({
+      adminId: admin.id, adminName: admin.name,
+      userId: String(formData.get("userId")), benefitKey: "main_event_delegate", reason,
+    });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not unlock that benefit." };
+  }
   revalidatePath("/portal/admin/members");
   return {};
 }
@@ -32,23 +36,46 @@ export async function manualCreditAction(_prev: { error?: string } | undefined, 
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required for manual ledger entries." };
   if (!Number.isFinite(amountMinor) || amountMinor === 0) return { error: "Enter a non-zero amount." };
-  await credit({
-    userId: String(formData.get("userId")),
-    type: amountMinor > 0 ? "ADJUSTMENT" : "REFUND",
-    amountMinor, provider: "MANUAL", reason, createdById: admin.id,
+  // One manual entry never exceeds £100,000 — a typo guard, and well inside
+  // what the integer column can hold.
+  if (Math.abs(amountMinor) > 10_000_000) return { error: "A single manual entry is limited to £100,000." };
+  const userId = String(formData.get("userId"));
+  if (!(await db.user.findUnique({ where: { id: userId }, select: { id: true } }))) return { error: "Member not found." };
+
+  // Ledger row and its audit row commit together. A refund is checked, under
+  // the member's lock, against what the ledger says they have actually paid.
+  const refused = await atomic(async (tx, after) => {
+    await lockUser(tx, userId);
+    if (amountMinor < 0) {
+      const paid = await tx.ledgerEntry.aggregate({ where: { userId }, _sum: { amountMinor: true } });
+      if ((paid._sum.amountMinor ?? 0) + amountMinor < 0) {
+        return `A refund cannot exceed what this member has paid (£${((paid._sum.amountMinor ?? 0) / 100).toFixed(2)}).`;
+      }
+    }
+    await credit(tx, after, {
+      userId, type: amountMinor > 0 ? "ADJUSTMENT" : "REFUND",
+      amountMinor, provider: "MANUAL", reason, createdById: admin.id,
+    });
+    await audit({
+      actorId: admin.id, actorName: admin.name, action: "ledger.manual",
+      entityType: "User", entityId: userId, after: { amountMinor }, reason,
+    }, tx);
+    return null;
   });
-  await audit({
-    actorId: admin.id, actorName: admin.name, action: "ledger.manual",
-    entityType: "User", entityId: String(formData.get("userId")),
-    after: { amountMinor }, reason,
-  });
+  if (refused) return { error: refused };
   revalidatePath("/portal/admin/payments");
   return {};
 }
 
 export async function collectInstalmentAction(formData: FormData) {
   const actor = await requireUser("manage_all_memberships");
-  await collectNextInstalment(String(formData.get("membershipId")), { id: actor.id, name: actor.name });
+  // The button names the instalment it was drawn for, so a double-click (or
+  // a stale page) collects that one instalment once, not the next one too.
+  const instalment = Number(formData.get("instalment"));
+  await collectNextInstalment(String(formData.get("membershipId")), {
+    actor: { id: actor.id, name: actor.name },
+    ...(Number.isInteger(instalment) && instalment > 0 ? { instalment } : {}),
+  });
   revalidatePath("/portal/admin/payments");
   revalidatePath("/portal/admin/members");
 }
@@ -257,9 +284,23 @@ export async function eraseMemberAction(_prev: { error?: string } | undefined, f
         company: null,
         passwordHash: "erased",
         status: "SUSPENDED",
+        // The public profile and any pending email code go with the identity.
+        profilePublic: false, profileSlug: null, profileBio: null, logoPath: null, photoPath: null,
+        emailCode: null, emailCodeExpires: null,
       },
     }),
-    db.membership.updateMany({ where: { userId, status: "ACTIVE" }, data: { status: "CANCELLED" } }),
+    // Every membership still in play ends, and so does any Direct Debit plan:
+    // an erased person is never billed again.
+    db.membership.updateMany({
+      where: { userId, status: { in: ["DRAFT", "AWAITING_SIGNATURE", "AWAITING_PAYMENT", "PENDING_VERIFICATION", "ACTIVE"] } },
+      data: { status: "CANCELLED" },
+    }),
+    db.paymentPlan.updateMany({
+      where: { membership: { userId }, status: { in: ["ACTIVE", "AT_RISK"] } },
+      data: { status: "CANCELLED", nextCollectionAt: null },
+    }),
+    db.session.deleteMany({ where: { userId } }),
+    db.passwordReset.deleteMany({ where: { userId } }),
     // Contracts + append-only ledger are retained under legal-obligation basis
     // (financial records); identity fields above are gone.
     db.pitch.deleteMany({ where: { memberId: userId } }),

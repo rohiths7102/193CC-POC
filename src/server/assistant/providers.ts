@@ -1,12 +1,13 @@
 import "server-only";
 import { EMBEDDING_DIMS, EMBEDDING_MODEL } from "./config";
+import { getServerEnv } from "@/env";
 
 /** Groq (OpenAI-compatible) chat, and Gemini embeddings. Plain fetch, no SDKs. */
 
 export type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
 
 /** Overridable for a proxy or a local test double; defaults to Groq itself. */
-const GROQ = process.env.GROQ_BASE_URL?.replace(/\/$/, "") || "https://api.groq.com/openai/v1";
+const GROQ = getServerEnv().GROQ_BASE_URL?.replace(/\/$/, "") || "https://api.groq.com/openai/v1";
 
 export class ProviderError extends Error {
   constructor(message: string, readonly status?: number, readonly retryAfter?: number) {

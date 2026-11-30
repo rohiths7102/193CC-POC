@@ -58,6 +58,53 @@ model User {
   pitches           Pitch[]
   interests         InvestorInterest[]
   leads             Lead[]
+  sessions          Session[]
+  passwordResets    PasswordReset[]
+}
+
+// A signed-in browser. The cookie's JWT carries this row's id; deleting or
+// revoking the row ends that sign-in immediately, wherever the cookie is.
+model Session {
+  id        String    @id @default(uuid())
+  userId    String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Single-use password reset link. Only the SHA-256 of the token is stored.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Fixed-window counters shared by every server instance (sign-in attempts,
+// email codes, the assistant). See src/server/rate-limit.ts.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+// "Only one runner at a time" for scheduled work — see src/server/tick.ts.
+model JobLease {
+  name  String   @id
+  until DateTime
 }
 
 // ─────────────────────────── Catalog & entitlements ──────────────────────
@@ -156,6 +203,14 @@ model Membership {
   summitCategoryId String? // Temporary membership: the Summit slot category chosen at enrolment
   createdAt        DateTime         @default(now())
 
+  // The price agreed at contract time, frozen. A later change to the product's
+  // fee never re-prices an application that is already signed or in flight.
+  // Null only on rows created before the snapshot existed (see chargeFor()).
+  priceMinor    Int?
+  discountMinor Int    @default(0)
+  totalMinor    Int?
+  currency      String @default("GBP")
+
   // Organization verification (Enterprise tiers): docs uploaded at enrolment,
   // reviewed by an admin before activation.
   orgName        String?
@@ -193,6 +248,9 @@ model Membership {
   contract      Contract?
   paymentPlan   PaymentPlan?
   ledgerEntries LedgerEntry[]
+
+  @@index([userId, status])
+  @@index([status, periodEnd])
 }
 
 enum ContractStatus {
@@ -211,6 +269,11 @@ model Contract {
   signerEmail  String?
   signedAt     DateTime?
   envelopeRef  String         @default(uuid())
+  // Signing evidence: what was signed (SHA-256 of docHtml at signature), and
+  // from where.
+  docHash         String?
+  signedIp        String?
+  signedUserAgent String?
 
   membership Membership @relation(fields: [membershipId], references: [id])
 }
@@ -244,10 +307,14 @@ model LedgerEntry {
   reason         String?
   createdById    String?
   createdAt      DateTime    @default(now())
+  // Which Direct Debit instalment this row is (1-based). The unique key below
+  // is the database's own guarantee that an instalment is never taken twice.
+  instalmentNo   Int?
 
   user       User        @relation("LedgerUser", fields: [userId], references: [id])
   membership Membership? @relation(fields: [membershipId], references: [id])
 
+  @@unique([membershipId, instalmentNo])
   @@index([userId, walletEligible])
 }
 
@@ -267,8 +334,13 @@ model PaymentPlan {
   status           PlanStatus @default(ACTIVE)
   nextCollectionAt DateTime?
   mandateRef       String     @default(uuid())
+  // The full amount the plan collects. The last instalment takes the
+  // remainder so the instalments sum to exactly this. Null on older plans.
+  totalMinor       Int?
 
   membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([status, nextCollectionAt])
 }
 
 enum DiscountKind {
@@ -544,6 +616,7 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+  @@index([action, entityId])
 }
 
 model EmailOutbox {

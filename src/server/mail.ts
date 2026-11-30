@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { getServerEnv } from "@/env";
 
 /**
  * Transactional mail. Every message is recorded in EmailOutbox (admin Email
@@ -10,7 +11,7 @@ import { db } from "./db";
 export async function sendMail(toEmail: string, subject: string, body: string) {
   await db.emailOutbox.create({ data: { toEmail, subject, body } });
 
-  const token = process.env.POSTMARK_SERVER_TOKEN;
+  const token = getServerEnv().POSTMARK_SERVER_TOKEN;
   if (!token) return;
   try {
     const res = await fetch("https://api.postmarkapp.com/email", {
@@ -21,7 +22,7 @@ export async function sendMail(toEmail: string, subject: string, body: string) {
         "X-Postmark-Server-Token": token,
       },
       body: JSON.stringify({
-        From: process.env.MAIL_FROM ?? "membership@193countriesconsortium.com",
+        From: getServerEnv().MAIL_FROM ?? "membership@193countriesconsortium.com",
         To: toEmail,
         Subject: subject,
         TextBody: body,

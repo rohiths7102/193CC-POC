@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { atomic, lockUser } from "@/server/tx";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/auth";
 import { resolveEntitlements } from "@/server/entitlements";
@@ -114,21 +115,27 @@ export async function bookSessionAction(_prev: { error?: string } | undefined, f
     allowanceMin += Math.max(0, ent.mentoringHours * 60 - (prevUsed._sum.durationMin ?? 0));
   }
 
-  const used = await db.mentoringSession.aggregate({
-    where: {
-      assignment: { memberId },
-      scheduledAt: { gte: monthStart, lt: monthEnd },
-      status: { in: ["BOOKED", "DELIVERED"] },
-    },
-    _sum: { durationMin: true },
+  // Count-then-book under the member's lock: two bookings sent together
+  // queue here, and the second one sees the first already counted.
+  const booked = await atomic(async (tx) => {
+    await lockUser(tx, memberId);
+    const used = await tx.mentoringSession.aggregate({
+      where: {
+        assignment: { memberId },
+        scheduledAt: { gte: monthStart, lt: monthEnd },
+        status: { in: ["BOOKED", "DELIVERED"] },
+      },
+      _sum: { durationMin: true },
+    });
+    if ((used._sum.durationMin ?? 0) + durationMin > allowanceMin) return false;
+    await tx.mentoringSession.create({
+      data: { assignmentId, scheduledAt, durationMin, loggedById: user.id },
+    });
+    return true;
   });
-  if ((used._sum.durationMin ?? 0) + durationMin > allowanceMin) {
+  if (!booked) {
     return { error: `That booking exceeds the ${Math.floor(allowanceMin / 60)} hr allowance for that month.` };
   }
-
-  await db.mentoringSession.create({
-    data: { assignmentId, scheduledAt, durationMin, loggedById: user.id },
-  });
   revalidatePath("/portal/mentoring");
   revalidatePath("/portal/mentor");
   return {};

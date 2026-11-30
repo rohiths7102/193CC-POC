@@ -16,6 +16,47 @@ For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
 
+## 2026-11-30 — Integrity foundation (stage 2 of the hardening plan)
+
+ADR-0034, full note: [[integrity]]. Proven by `yarn test:integrity` (25 checks
+of simultaneous requests) and 51 scripted-browser checks against a production
+build.
+
+- **Each payment, collection, approval and signature happens once.** They now
+  take a row lock, check state under it, and write ledger + status + audit in
+  one transaction (`atomic()` in `src/server/tx.ts`); email and other side
+  effects run after commit. Before: a double-click could charge and activate
+  twice, and the scheduler and a staff member could both take an instalment.
+- **Migration `integrity_foundation`** (additive): append-only triggers on
+  `LedgerEntry` / `AuditLog` (previously created only by the demo seed), unique
+  `(membershipId, instalmentNo)`, price snapshot on `Membership`, signing
+  evidence on `Contract`, `PaymentPlan.totalMinor`, tables `Session`,
+  `PasswordReset`, `RateLimit`, `JobLease`, and indexes on the hot queries.
+- **The fee signed is the fee charged**, and it is printed in the contract.
+  Direct Debit uses the same total as card (it ignored discounts) and its
+  instalments now sum to it exactly (they over-collected by up to 5p).
+- **Sessions are stored** — sign-out, password reset and erasure end them at
+  once. **Everyone is signed out once by this deploy** (old cookies carry no
+  session id).
+- **Password reset** — `/forgot-password`, `/reset-password/[token]`.
+- **Rate limits in Postgres**, replacing two in-memory maps that did nothing on
+  serverless: sign-in, email codes, reset requests, Companies House preview,
+  the assistant (which also no longer trusts a client-sent forwarding header
+  or lets one visitor write into another's conversation).
+- **Scheduler** holds a lease row instead of a 10-minute transaction; a plan
+  whose membership has ended is cancelled rather than charged.
+- **Erasure** now also ends applications in flight, cancels Direct Debit
+  plans, removes the public profile and signs the person out.
+- **Every env var goes through `src/env.ts`** and is in `.env.example`;
+  `yarn verify` is down from 4 expected FAILs to 3.
+- A manual refund can no longer exceed what the member has paid; one manual
+  ledger entry is capped at £100,000.
+
+**Trap worth remembering:** `src/instrumentation.ts` must read
+`process.env.NEXT_RUNTIME` literally. Next replaces it at build time and drops
+the Node-only branch from the Edge bundle; reading it through `env.ts` pulled
+`crypto` into the Edge build ("Ecmascript file had an error").
+
 ## 2026-11-30 — Security patch (stage 1 of the hardening plan)
 
 Found by a four-part audit of the live platform; each fix was exercised against

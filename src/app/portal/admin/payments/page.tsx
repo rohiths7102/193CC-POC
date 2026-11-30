@@ -48,6 +48,7 @@ export default async function AdminPayments() {
                 {p.status === "ACTIVE" && (
                   <form action={collectInstalmentAction}>
                     <input type="hidden" name="membershipId" value={p.membershipId} />
+                    <input type="hidden" name="instalment" value={p.collected + 1} />
                     <Button size="sm" variant="dark">Collect now</Button>
                   </form>
                 )}

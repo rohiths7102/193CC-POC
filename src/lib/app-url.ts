@@ -1,3 +1,5 @@
+import { getServerEnv } from "@/env";
+
 /**
  * The platform's own public base URL.
  *
@@ -10,10 +12,9 @@
  *  3. localhost fallback for development.
  */
 export function appUrl(): string {
-  if (process.env.APP_URL) return process.env.APP_URL;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
+  const env = getServerEnv();
+  if (env.APP_URL) return env.APP_URL.replace(/\/$/, "");
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (env.RENDER_EXTERNAL_URL) return env.RENDER_EXTERNAL_URL.replace(/\/$/, "");
   return "http://127.0.0.1:3000";
 }

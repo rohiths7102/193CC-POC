@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { GlassCard } from "@/components/ui";
 import { PublicFooter } from "@/components/public-chrome";
+import { getServerEnv } from "@/env";
 
 export const metadata = {
   title: "Privacy Policy", // root template appends the brand suffix
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
         193 Countries Consortium Ltd (Companies House 14499310, Level 30, The Leadenhall Building, 122 Leadenhall Street, London EC3V 4AB)
         is the data controller for this membership platform. We process personal data under UK GDPR and the Data Protection Act 2018.
         Data is hosted in the UK.
-        {process.env.SHOW_DEMO_LOGINS === "true" && " This notice is a working draft for client legal review before go-live."}
+        {getServerEnv().SHOW_DEMO_LOGINS === "true" && " This notice is a working draft for client legal review before go-live."}
       </p>
       {/* At 375px the card is ~327px around a 640px-min table, so retention
           periods — the core legal disclosure — sat off-screen with no cue. */}

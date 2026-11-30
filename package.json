@@ -27,7 +27,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "geo:build": "node scripts/build-globe-data.mjs"
+    "geo:build": "node scripts/build-globe-data.mjs",
+    "test:integrity": "node --import ./scripts/test-preload.mjs --import tsx scripts/integrity-check.ts"
   },
   "dependencies": {
     "@prisma/client": "^6",

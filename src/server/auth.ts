@@ -6,51 +6,68 @@ import * as bcrypt from "bcryptjs";
 import type { Role, User } from "@prisma/client";
 import { db } from "./db";
 import { can, type Permission } from "./rbac";
-import { appUrl } from "@/lib/app-url";
+import { sessionSecret } from "@/env";
 
 const COOKIE = "mp_session";
 const PROD = process.env.NODE_ENV === "production";
-const secret = () => {
-  const s = process.env.SESSION_SECRET;
-  if (!s && PROD) throw new Error("SESSION_SECRET must be set in production.");
-  return new TextEncoder().encode(s ?? "dev-secret");
-};
+const SESSION_DAYS = 7;
 
+/**
+ * Sign-in state lives in the database, not only in the cookie. The cookie is
+ * a signed JWT carrying a Session row's id; every request looks that row up.
+ * So signing out, a password reset, or an erasure ends the sign-in at once —
+ * a copied cookie stops working the moment its row is gone.
+ */
 export async function createSession(userId: string, role: Role) {
-  const jwt = await new SignJWT({ uid: userId, role })
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
+  const session = await db.session.create({ data: { userId, expiresAt } });
+  const jwt = await new SignJWT({ uid: userId, role, sid: session.id })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(secret());
+    .setExpirationTime(expiresAt)
+    .sign(sessionSecret());
   (await cookies()).set(COOKIE, jwt, {
-    httpOnly: true, sameSite: "lax",
-    secure: PROD && appUrl().startsWith("https"),
-    path: "/", maxAge: 7 * 24 * 3600,
+    httpOnly: true, sameSite: "lax", secure: PROD,
+    path: "/", maxAge: SESSION_DAYS * 24 * 3600,
   });
 }
 
-export async function destroySession() {
-  (await cookies()).delete(COOKIE);
-}
-
-export async function getSession(): Promise<{ uid: string; role: Role } | null> {
+/** What the cookie claims — signature and expiry checked, the row not yet. */
+async function readCookie(): Promise<{ uid: string; sid: string } | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
-    return { uid: payload.uid as string, role: payload.role as Role };
+    const { payload } = await jwtVerify(token, sessionSecret(), { algorithms: ["HS256"] });
+    // Cookies issued before sessions were stored carry no `sid`: signed out.
+    if (typeof payload.uid !== "string" || typeof payload.sid !== "string") return null;
+    return { uid: payload.uid, sid: payload.sid };
   } catch {
     return null;
   }
 }
 
-/** Load the full user for the current session, or null. */
+/** Sign out this browser: the session row goes, then the cookie. */
+export async function destroySession() {
+  const claim = await readCookie();
+  if (claim) await db.session.deleteMany({ where: { id: claim.sid } });
+  (await cookies()).delete(COOKIE);
+}
+
+/** Sign out everywhere — after a password reset, or when an account is closed. */
+export async function revokeAllSessions(userId: string) {
+  await db.session.deleteMany({ where: { userId } });
+}
+
+/** Load the full user for the current session, or null. Role and status come
+ *  from the database on every request, never from the cookie. */
 export async function currentUser(): Promise<User | null> {
-  const s = await getSession();
-  if (!s) return null;
-  const user = await db.user.findUnique({ where: { id: s.uid } });
-  if (!user || user.status === "SUSPENDED") return null;
-  return user;
+  const claim = await readCookie();
+  if (!claim) return null;
+  const session = await db.session.findUnique({ where: { id: claim.sid }, include: { user: true } });
+  if (!session || session.userId !== claim.uid) return null;
+  if (session.revokedAt || session.expiresAt <= new Date()) return null;
+  if (session.user.status === "SUSPENDED") return null;
+  return session.user;
 }
 
 /**
@@ -69,3 +86,12 @@ export async function requireUser(permission?: Permission): Promise<User> {
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
+
+/** Comparing against a throwaway hash when the
+ *  account does not exist makes "no such user" take as long as "wrong
+ *  password", so response time does not reveal which addresses are members. */
+let decoyHash: Promise<string> | undefined;
+export async function burnPasswordCheck(pw: string): Promise<void> {
+  decoyHash ??= bcrypt.hash("decoy-password-never-matches", 10);
+  await bcrypt.compare(pw, await decoyHash);
+}

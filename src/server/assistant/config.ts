@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { db } from "../db";
+import { getServerEnv } from "@/env";
 
 /**
  * The assistant's configuration: Setting rows edited on Admin → AI assistant.
@@ -23,7 +24,7 @@ export const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 export const EMBEDDING_MODEL = "gemini-embedding-001";
 export const EMBEDDING_DIMS = 768;
 
-const secret = () => createHash("sha256").update(`assistant:${process.env.SESSION_SECRET ?? ""}`).digest();
+const secret = () => createHash("sha256").update(`assistant:${getServerEnv().SESSION_SECRET ?? ""}`).digest();
 
 export function encryptSecret(plain: string): string {
   const iv = randomBytes(12);
@@ -61,8 +62,8 @@ export async function getAssistantConfig(): Promise<AssistantConfig> {
   const str = (k: string) => (typeof get(k) === "string" ? (get(k) as string) : "");
   const stored = (k: string) => (str(k) ? decryptSecret(str(k)) : null);
 
-  const envGroq = process.env.GROQ_API_KEY?.trim() || null;
-  const envGemini = process.env.GEMINI_API_KEY?.trim() || null;
+  const envGroq = getServerEnv().GROQ_API_KEY?.trim() || null;
+  const envGemini = getServerEnv().GEMINI_API_KEY?.trim() || null;
   const adminGroq = stored(ASSISTANT.groqKey);
   const adminGemini = stored(ASSISTANT.geminiKey);
   const enabledRaw = get(ASSISTANT.enabled);

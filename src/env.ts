@@ -42,6 +42,38 @@ const serverSchema = z.object({
   VERCEL_PROJECT_PRODUCTION_URL: optionalString(),
   /** `production` | `preview` | `development` on Vercel builds (system variable). */
   VERCEL_ENV: optionalString(),
+  /** Set to "1" by Vercel on every build and function (system variable). */
+  VERCEL: optionalString(),
+  /** `nodejs` | `edge` — set by Next for the running server (system variable). */
+  NEXT_RUNTIME: optionalString(),
+
+  // ── Platform ──
+  /** Signs session cookies. Required in production — see `sessionSecret()`. */
+  SESSION_SECRET: optionalString(),
+  /** Shared secret Vercel Cron sends to /api/cron/tick. Unset = endpoint refuses to run. */
+  CRON_SECRET: optionalString(),
+  /** The site's own base URL on a host you control (custom domain). */
+  APP_URL: optionalUrl(),
+  /** Injected by Render (system variable). */
+  RENDER_EXTERNAL_URL: optionalUrl(),
+  /** "true" shows the holding page on every public route (production only). */
+  UNDER_CONSTRUCTION: optionalString(),
+  /** "true" prints the demo sign-ins on /login. Never set this on a public host. */
+  SHOW_DEMO_LOGINS: optionalString(),
+
+  // ── Integrations (each is optional; the feature degrades without it) ──
+  /** Postmark server token. Unset = mail is recorded in the outbox only. */
+  POSTMARK_SERVER_TOKEN: optionalString(),
+  /** From-address for transactional mail. */
+  MAIL_FROM: optionalString(),
+  /** Companies House API key. Unset = simulated lookups, never auto-approved. */
+  COMPANIES_HOUSE_API_KEY: optionalString(),
+  /** Assistant: overrides the key stored in Admin → AI assistant. */
+  GROQ_API_KEY: optionalString(),
+  /** Assistant: OpenAI-compatible base URL (proxy / test double). */
+  GROQ_BASE_URL: optionalUrl(),
+  /** Assistant: embeddings key; overrides the stored one. */
+  GEMINI_API_KEY: optionalString(),
 });
 
 /** Public env — safe to read anywhere (server or client). */
@@ -60,6 +92,33 @@ export function getServerEnv() {
     CONTACT_ENDPOINT: process.env.CONTACT_ENDPOINT,
     VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL: process.env.VERCEL,
+    NEXT_RUNTIME: process.env.NEXT_RUNTIME,
+    SESSION_SECRET: process.env.SESSION_SECRET,
+    CRON_SECRET: process.env.CRON_SECRET,
+    APP_URL: process.env.APP_URL,
+    RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL,
+    UNDER_CONSTRUCTION: process.env.UNDER_CONSTRUCTION,
+    SHOW_DEMO_LOGINS: process.env.SHOW_DEMO_LOGINS,
+    POSTMARK_SERVER_TOKEN: process.env.POSTMARK_SERVER_TOKEN,
+    MAIL_FROM: process.env.MAIL_FROM,
+    COMPANIES_HOUSE_API_KEY: process.env.COMPANIES_HOUSE_API_KEY,
+    GROQ_API_KEY: process.env.GROQ_API_KEY,
+    GROQ_BASE_URL: process.env.GROQ_BASE_URL,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   });
   return cachedServerEnv;
+}
+
+/**
+ * The key that signs session cookies. Production refuses to run without one;
+ * the fallback exists only so `yarn dev` works on a fresh checkout. Shared by
+ * `src/server/auth.ts` and `src/proxy.ts` so the two can never disagree.
+ */
+export function sessionSecret(): Uint8Array {
+  const s = getServerEnv().SESSION_SECRET;
+  if (!s && process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be set in production.");
+  }
+  return new TextEncoder().encode(s ?? "dev-secret");
 }

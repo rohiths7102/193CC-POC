@@ -360,13 +360,22 @@ export async function saveLeadAction(_prev: { error?: string } | undefined, form
 export async function manualEnrolAction(_prev: { error?: string } | undefined, formData: FormData) {
   const rep = await requireUser("enrol_members");
   const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const productCode = String(formData.get("productCode"));
   if (!name || !email) return { error: "Name and email are required." };
-  const { membershipId, userId } = await startEnrolment({
-    name, email, company: String(formData.get("company") ?? "") || undefined,
-    productCode, via: "MANUAL", salesRepId: rep.id,
-  });
+  if (name.length > 120 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Enter a valid name and email address." };
+  }
+  let started: { membershipId: string; userId: string };
+  try {
+    started = await startEnrolment({
+      name, email, company: String(formData.get("company") ?? "").trim().slice(0, 160) || undefined,
+      productCode, via: "MANUAL", salesRepId: rep.id,
+    });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not start enrolment." };
+  }
+  const { membershipId, userId } = started;
   // Same gates as online: the member's email must be proven before signature.
   // Issue the code now and land on the verify step — in demo mode the verify
   // page shows the code inline to the enrolling staff member (role-gated),

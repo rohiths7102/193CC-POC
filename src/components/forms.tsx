@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, AlertTriangle, XCircle, Loader2 } from "lucide-react";
 import { Button, Field, inputCls, DemoTag } from "@/components/ui";
 import {
@@ -46,8 +47,12 @@ function FormError({ error }: { error?: string }) {
 
 export function LoginForm() {
   const [state, action] = useActionState(loginAction as FormAction, undefined);
+  // Set when an enrolment step sent a signed-out visitor here; the server
+  // validates it before using it (safeEnrolmentReturn).
+  const next = useSearchParams().get("next");
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@company.com" /></Field>
       <Field label="Password"><input name="password" type="password" required autoComplete="current-password" className={inputCls} placeholder="••••••••" /></Field>
       <FormError error={state?.error} />

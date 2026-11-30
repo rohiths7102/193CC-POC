@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { CreditCard, Lock } from "lucide-react";
 import { db } from "@/server/db";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { gbp } from "@/lib/utils";
 import { GlassCard, Badge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
@@ -20,6 +21,7 @@ export default async function PayPage({ params }: { params: Promise<{ membership
     include: { product: true, user: true, contract: true },
   });
   if (!m) notFound();
+  await requireEnrolmentAccess(m, `/pay/${m.id}`);
   if (m.status === "AWAITING_SIGNATURE") redirect(`/sign/${m.id}`);
   if (m.status !== "AWAITING_PAYMENT") redirect(`/status/${m.id}`);
 

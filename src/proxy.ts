@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret");
+/** Same rule as src/server/auth.ts: the development fallback never applies in
+ *  production. Throwing here lands in the catch below → redirect to /login. */
+const secret = () => {
+  const s = process.env.SESSION_SECRET;
+  if (!s && process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET must be set in production.");
+  return new TextEncoder().encode(s ?? "dev-secret");
+};
 
 /** Coarse portal gate: role → allowed path prefixes. Deep checks (permission
  *  + row scoping) run again server-side in every action/page via requireUser. */

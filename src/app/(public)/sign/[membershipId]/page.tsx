@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { FileSignature } from "lucide-react";
 import { db } from "@/server/db";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { GlassCard, Badge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { SignForm } from "@/components/forms";
@@ -19,6 +20,7 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
     include: { contract: true, product: true, user: true },
   });
   if (!m || !m.contract) notFound();
+  await requireEnrolmentAccess(m, `/sign/${m.id}`);
   if (m.status === "AWAITING_PAYMENT") redirect(`/pay/${m.id}`);
   if (m.status !== "AWAITING_SIGNATURE") redirect(`/status/${m.id}`);
   // A signature bound to an unproven address is worthless — route to the
@@ -49,7 +51,8 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
           // wheel events over this nested scroller — the applicant has to be
           // able to actually read the agreement they are signing.
           data-lenis-prevent=""
-          // Contract HTML is generated server-side from our own template — not user input.
+          // Contract HTML is generated server-side from our own template; every
+          // interpolated value is escaped in contractHtml() (src/server/enrolment.ts).
           dangerouslySetInnerHTML={{ __html: m.contract.docHtml }}
         />
       </Reveal>

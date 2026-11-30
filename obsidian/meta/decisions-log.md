@@ -1,6 +1,6 @@
 ---
 tags: [meta, decision]
-updated: 2026-10-07
+updated: 2026-11-30
 ---
 
 # Decisions Log (ADRs)
@@ -16,6 +16,38 @@ fine; write a new ADR that says so rather than editing the old one.
 Template: [[templates/adr-note]].
 
 ---
+
+## ADR-0033 — A membership id is an address, not a credential
+
+**Status:** Accepted · 2026-11-30
+
+**Decision.** Nothing in the enrolment flow is authorised by knowing an id or an
+email address. Three rules:
+
+1. **Sessions.** The public join action issues a session only for an account it
+   created in that request. An email that already has an account must already be
+   signed in as it. A non-member account is never reused by `startEnrolment`.
+2. **Enrolment steps.** Every page and action under `/verify-email`, `/sign`,
+   `/pay`, `/status` goes through `src/server/enrolment-access.ts`: the applicant,
+   the staff member recorded as `salesRepId` (phone enrolments), or an admin.
+   Pages use `requireEnrolmentAccess` (signed-out → `/login?next=`, no claim →
+   404); actions use `enrolmentAccess` and return the same "not found" error.
+3. **Files.** An upload's key prefix is its kind (`UPLOAD_KINDS` in
+   `src/server/storage.ts`); `src/server/file-access.ts` authorises a read by the
+   record that points at the key. A key no record points at is readable by nobody.
+
+**Why.** The ported platform treated the membership id in the URL as proof of
+identity and reused accounts by email, which let a stranger take over any
+account (including admin), sign another person's contract, and read any upload
+once signed in.
+
+**Consequences.** The join form now tells a visitor that an email is already
+registered (an account-existence signal — accepted, because the alternative
+strands returning members; revisit with emailed sign-in links). An applicant
+whose 7-day session has expired signs in to continue. Adding a new upload
+kind means adding it to `UPLOAD_KINDS` **and** a case in `canReadFile` — the
+`switch` is exhaustive, so the type-checker enforces it. New enrolment-step
+routes must call the access helper and be added to `RETURN_RE`.
 
 ## ADR-0032 — "Ask 193 CC": retrieval-augmented assistant
 

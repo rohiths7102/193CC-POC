@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import { db } from "@/server/db";
-import { storagePath } from "@/server/storage";
+import { fileHeaders, storagePath } from "@/server/storage";
 
 /** Unauthenticated asset serving, strictly limited to the logo/photo of
  *  profiles their owner has made PUBLIC. Everything else in storage stays
@@ -22,10 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   try {
     const buf = await readFile(storagePath(fileKey));
     return new NextResponse(buf, {
-      headers: {
-        "Cache-Control": "public, max-age=300",
-        "Content-Disposition": `inline; filename="${key[key.length - 1]}"`,
-      },
+      headers: { ...fileHeaders(fileKey), "Cache-Control": "public, max-age=300" },
     });
   } catch {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

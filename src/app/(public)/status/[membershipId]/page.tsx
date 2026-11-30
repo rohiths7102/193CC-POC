@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PartyPopper, ArrowRight } from "lucide-react";
 import { db } from "@/server/db";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { walletBalance } from "@/server/wallet";
 import { gbp, ukDate } from "@/lib/utils";
 import { GlassCard, Badge, LinkButton, STATUS_TONE } from "@/components/ui";
@@ -21,6 +22,7 @@ export default async function StatusPage({ params }: { params: Promise<{ members
     include: { product: true, user: true, contract: true, paymentPlan: true },
   });
   if (!m) notFound();
+  await requireEnrolmentAccess(m, `/status/${m.id}`);
   const balance = await walletBalance(m.userId);
   const active = m.status === "ACTIVE";
 

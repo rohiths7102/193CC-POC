@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { db } from "@/server/db";
-import { currentUser } from "@/server/auth";
-import { can } from "@/server/rbac";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { GlassCard, DemoTag } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { Steps } from "@/components/steps";
@@ -22,6 +21,7 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
     where: { id: membershipId }, include: { user: true, product: true },
   });
   if (!m) notFound();
+  const access = await requireEnrolmentAccess(m, `/verify-email/${m.id}`);
   if (m.user.emailVerifiedAt) redirect(`/sign/${m.id}`);
 
   // Demo affordance for STAFF phone enrolments: without a real mail provider
@@ -29,11 +29,9 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
   // admin-only Email log — so show it inline to the enrolling staff member.
   // Members never see this (role gate), and it disappears entirely the
   // moment real delivery (Postmark) is configured.
-  const viewer = await currentUser();
+  // Only the staff member handling THIS enrolment (or an admin) ever gets it.
   const staffDemoCode =
-    viewer && can(viewer.role, "enrol_members") && !process.env.POSTMARK_SERVER_TOKEN
-      ? m.user.emailCode
-      : null;
+    access.asStaff && !process.env.POSTMARK_SERVER_TOKEN ? m.user.emailCode : null;
 
   // Mask the address: r••••@gmail.com
   const [local, domain] = m.user.email.split("@");

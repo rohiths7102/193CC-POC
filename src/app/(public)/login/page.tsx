@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { GlassCard } from "@/components/ui";
@@ -32,7 +33,8 @@ export default function LoginPage() {
               <h1 className="font-headline text-4xl text-ivory-50">Member <em className="text-gilt">sign in</em></h1>
               <p className="mt-1.5 text-xs leading-5 text-mist">One door for members, admins, sales, mentors, investors and consultants.</p>
             </div>
-            <LoginForm />
+            {/* Reads ?next= on the client, so the page itself stays static. */}
+            <Suspense><LoginForm /></Suspense>
             <p className="mt-5 border-t hairline pt-4 text-center text-xs text-mist">
               Not a member yet?{" "}
               <Link href="/join" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">

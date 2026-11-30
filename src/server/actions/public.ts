@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { createSession, destroySession, verifyPassword } from "@/server/auth";
+import { createSession, currentUser, destroySession, verifyPassword } from "@/server/auth";
+import { enrolmentAccess, safeEnrolmentReturn } from "@/server/enrolment-access";
 import { ROLE_HOME } from "@/server/rbac";
 import { startEnrolment, markSigned, mockCardPayment, startDirectDebit } from "@/server/enrolment";
 import { checkCompany, isValidCompanyNumber } from "@/server/companies-house";
@@ -31,7 +32,9 @@ export async function loginAction(_prev: { error?: string } | undefined, formDat
   loginFails.delete(email);
   if (user.status === "SUSPENDED") return { error: "This account is suspended." };
   await createSession(user.id, user.role);
-  redirect(ROLE_HOME[user.role]);
+  // Someone sent here from an enrolment step goes back to it; the step
+  // itself re-checks that this account may open it.
+  redirect(safeEnrolmentReturn(formData.get("next")) ?? ROLE_HOME[user.role]);
 }
 
 export async function logoutAction() {
@@ -51,7 +54,7 @@ export async function previewCompanyCheckAction(orgNumber: string, orgName: stri
 export async function resendEmailCodeAction(_prev: { error?: string; sent?: boolean } | undefined, formData: FormData) {
   const membershipId = String(formData.get("membershipId"));
   const m = await db.membership.findUnique({ where: { id: membershipId } });
-  if (!m) return { error: "Application not found." };
+  if (!m || !(await enrolmentAccess(m))) return { error: "Application not found." };
   await issueEmailCode(m.userId);
   return { sent: true };
 }
@@ -61,7 +64,7 @@ export async function confirmEmailCodeAction(_prev: { error?: string } | undefin
   const membershipId = String(formData.get("membershipId"));
   const code = String(formData.get("code") ?? "");
   const m = await db.membership.findUnique({ where: { id: membershipId } });
-  if (!m) return { error: "Application not found." };
+  if (!m || !(await enrolmentAccess(m))) return { error: "Application not found." };
 
   const result = await confirmEmailCode(m.userId, code);
   if (!result.ok) return { error: result.error ?? "Could not confirm that code." };
@@ -69,11 +72,11 @@ export async function confirmEmailCodeAction(_prev: { error?: string } | undefin
 }
 
 const EnrolSchema = z.object({
-  name: z.string().min(2, "Please enter your full name."),
-  email: z.string().email("Please enter a valid email address."),
-  company: z.string().optional(),
-  password: z.string().min(8, "Password must be at least 8 characters."),
-  productCode: z.string(),
+  name: z.string().trim().min(2, "Please enter your full name.").max(120, "That name is too long."),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address.").max(254),
+  company: z.string().trim().max(160).optional(),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(200),
+  productCode: z.string().max(40),
 });
 
 export async function startEnrolmentAction(_prev: { error?: string } | undefined, formData: FormData) {
@@ -86,6 +89,22 @@ export async function startEnrolmentAction(_prev: { error?: string } | undefined
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const summitCategoryId = String(formData.get("summitCategoryId") || "") || undefined;
+
+  // An email that already has an account can only be used by the person
+  // signed in as that account. Knowing someone's address must never be
+  // enough to start, find or continue an application in their name — so
+  // this runs before anything is stored.
+  const existing = await db.user.findUnique({ where: { email: parsed.data.email } });
+  if (existing) {
+    const viewer = await currentUser();
+    if (viewer?.id !== existing.id) {
+      return { error: "An account with this email already exists. Sign in to continue your application." };
+    }
+    const open = await db.membership.findFirst({
+      where: { userId: existing.id, status: { in: ["DRAFT", "AWAITING_SIGNATURE", "AWAITING_PAYMENT"] } },
+    });
+    if (open) redirect(`/sign/${open.id}`);
+  }
 
   // Business memberships (Enterprise tiers AND the event-linked Temporary
   // membership) must supply organisation details + documents at enrolment;
@@ -108,19 +127,16 @@ export async function startEnrolmentAction(_prev: { error?: string } | undefined
     }
     const files = formData.getAll("orgDocs").filter((f): f is File => f instanceof File && f.size > 0);
     if (files.length === 0) return { error: "Upload at least one organisation document (e.g. certificate of incorporation)." };
+    if (files.length > 5) return { error: "Upload at most 5 organisation documents." };
     const { saveUpload } = await import("@/server/storage");
-    for (const f of files) orgDocs.push(await saveUpload(f, "orgdoc"));
+    try {
+      for (const f of files) orgDocs.push(await saveUpload(f, "orgdoc"));
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Could not store that document." };
+    }
   }
 
-  const existing = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
-  if (existing) {
-    const open = await db.membership.findFirst({
-      where: { userId: existing.id, status: { in: ["DRAFT", "AWAITING_SIGNATURE", "AWAITING_PAYMENT"] } },
-    });
-    if (open) redirect(`/sign/${open.id}`);
-  }
-
-  let result: { membershipId: string; userId: string };
+  let result: { membershipId: string; userId: string; created: boolean };
   try {
     result = await startEnrolment({
       ...parsed.data, via: "ONLINE", summitCategoryId,
@@ -130,9 +146,11 @@ export async function startEnrolmentAction(_prev: { error?: string } | undefined
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not start enrolment." };
   }
-  const { membershipId, userId } = result;
+  const { membershipId, userId, created } = result;
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  await createSession(user.id, user.role); // pending member session so they can sign & pay
+  // A session is issued only for the account this request just created.
+  // An existing account reaches here already signed in (checked above).
+  if (created) await createSession(user.id, "MEMBER"); // pending member session so they can sign & pay
 
   // Prove they own the address before anything gets signed in their name.
   if (!user.emailVerifiedAt) {
@@ -150,7 +168,7 @@ export async function signContractAction(_prev: { error?: string } | undefined, 
   if (!agreed) return { error: "You must confirm you have read the agreement." };
 
   const m = await db.membership.findUnique({ where: { id: membershipId }, include: { user: true } });
-  if (!m) return { error: "Enrolment not found." };
+  if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
   try {
     await markSigned(membershipId, signerName, m.user.email);
   } catch (e) {
@@ -161,6 +179,8 @@ export async function signContractAction(_prev: { error?: string } | undefined, 
 
 export async function payCardAction(_prev: { error?: string } | undefined, formData: FormData) {
   const membershipId = String(formData.get("membershipId"));
+  const m = await db.membership.findUnique({ where: { id: membershipId } });
+  if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
   try {
     await mockCardPayment(membershipId);
   } catch (e) {
@@ -172,6 +192,8 @@ export async function payCardAction(_prev: { error?: string } | undefined, formD
 export async function payDirectDebitAction(_prev: { error?: string } | undefined, formData: FormData) {
   const membershipId = String(formData.get("membershipId"));
   const months = Number(formData.get("months")) === 3 ? 3 : 6;
+  const m = await db.membership.findUnique({ where: { id: membershipId } });
+  if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
   try {
     await startDirectDebit(membershipId, months as 3 | 6);
   } catch (e) {

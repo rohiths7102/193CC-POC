@@ -11,7 +11,14 @@ import { AUTOMATION, AUTOMATION_ACTOR, automationEnabled } from "./settings";
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
 
-function contractHtml(productName: string, memberName: string) {
+/** The contract is stored and rendered as HTML, and the member's name is
+ *  typed by the applicant — so nothing reaches the template unescaped. */
+const escapeHtml = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+
+function contractHtml(rawProductName: string, rawMemberName: string) {
+  const productName = escapeHtml(rawProductName);
+  const memberName = escapeHtml(rawMemberName);
   return `
     <h2>Membership Agreement — ${productName}</h2>
     <p><em>PLACEHOLDER CONTRACT TEXT — final legal wording to be supplied by the client's legal advisor before go-live.</em></p>
@@ -44,6 +51,14 @@ export async function startEnrolment(opts: {
   }
 
   let user = await db.user.findUnique({ where: { email: opts.email.toLowerCase() } });
+  // An existing account is only ever reused for a member. Callers decide
+  // whether the person in front of them may act for that account (the public
+  // form requires them to be signed in as it) — this is the last line: a
+  // staff or partner account can never be pulled into an enrolment.
+  if (user && user.role !== "MEMBER") {
+    throw new Error("That email belongs to a staff or partner account and cannot hold a membership.");
+  }
+  const created = !user;
   if (!user) {
     user = await db.user.create({
       data: {
@@ -101,7 +116,7 @@ export async function startEnrolment(opts: {
     `Hello ${opts.name}, your membership agreement has been generated. Sign it online to continue your enrolment.`
   );
 
-  return { membershipId: membership.id, userId: user.id };
+  return { membershipId: membership.id, userId: user.id, created };
 }
 
 /** E-signature completion (simulated provider). AWAITING_SIGNATURE → AWAITING_PAYMENT. */

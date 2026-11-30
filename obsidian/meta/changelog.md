@@ -1,6 +1,6 @@
 ---
 tags: [meta, changelog]
-updated: 2026-10-12
+updated: 2026-11-30
 ---
 
 # Changelog
@@ -15,6 +15,41 @@ remembering. Routine commits do not need an entry.
 For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
+
+## 2026-11-30 — Security patch (stage 1 of the hardening plan)
+
+Found by a four-part audit of the live platform; each fix was exercised against
+a production build with a scripted browser (32 checks) before commit. ADR-0033.
+
+- **Account takeover closed.** The public join form reused any existing account
+  found by email and then issued a session with that account's role — an
+  admin's address was enough to become admin. A session is now issued only for
+  an account the request itself created; an existing email must already be
+  signed in. `startEnrolment` refuses any non-member account outright.
+- **Enrolment steps need a claim, not a link.** `/verify-email`, `/sign`, `/pay`,
+  `/status` and their actions (resend/confirm code, sign, pay by card, pay by
+  Direct Debit) now require the applicant, the staff member who enrolled them,
+  or an admin — `src/server/enrolment-access.ts`. Signed-out visitors go to
+  `/login?next=…` and come back; `next` only accepts an enrolment step.
+- **Contract HTML is escaped.** The applicant's name went raw into `docHtml`,
+  which admins open. Contracts created *before* this date are not rewritten —
+  check `Contract."docHtml"` for `<script`/`onerror` before trusting old rows.
+- **Uploads are private per record and typed.** `/api/files` checked sign-in
+  only; it now authorises by the record the file belongs to
+  (`src/server/file-access.ts`). `saveUpload` takes a kind with an extension
+  allow-list and checks the file's leading bytes (no SVG/HTML). Both file
+  routes send an explicit `Content-Type`, `nosniff` and a sandbox CSP; keys are
+  validated and the path check no longer matches sibling directories.
+- **`next` 16.3.7 → 16.4.6, `zod` → 4.6.7** — `yarn audit` reported two critical
+  advisories against 16.3.7.
+- The demo seeds refuse to run when `NODE_ENV`/`VERCEL_ENV` is `production`;
+  `proxy.ts` no longer accepts the `dev-secret` fallback in production;
+  `/storage/` is git-ignored.
+
+**Not in this patch (still open):** payments and e-signature remain simulated,
+so a signed-in applicant can still activate without paying; the append-only
+triggers still exist only in the seed; email codes have no attempt limit;
+sessions cannot be revoked. These are stages 2–4.
 
 ## 2026-10-12 (assistant)
 

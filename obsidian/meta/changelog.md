@@ -16,6 +16,26 @@ For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
 
+## 2026-11-30 — Real card payments (Stripe Checkout)
+
+ADR-0035, full note: [[payments-stripe]]. New dependency: `stripe`.
+
+- Setting `STRIPE_SECRET_KEY` turns the pay page into a hand-off to Stripe's
+  hosted checkout; without it the simulated screen is unchanged. New route
+  `POST /api/webhooks/stripe`; new tables `Payment`, `WebhookEvent`; new
+  provider `STRIPE_CARD` (migration `stripe_payments`, additive).
+- A payment is settled by the webhook **or** by the return page asking Stripe —
+  both go through `settleGatewayPayment()`, under the membership lock.
+- Members get a receipt link in *Membership & wallet* and a *Complete payment*
+  button; staff get *Email payment link* on the member page.
+- An applicant who signs in before proving their email is sent back to the
+  verification step with a fresh code.
+- **Tested against `e2e/fake-stripe.mjs`, not the real Stripe API** — 23
+  browser checks (return path, webhook-only path, bad signature, amount
+  mismatch, double payment, 8 webhooks at once). One real test-mode payment is
+  still required before go-live.
+- Direct Debit instalments are hidden while Stripe is on (still simulated).
+
 ## 2026-11-30 — Integrity foundation (stage 2 of the hardening plan)
 
 ADR-0034, full note: [[integrity]]. Proven by `yarn test:integrity` (25 checks

@@ -4,7 +4,7 @@ import type { CreatedVia, Discount, Membership, PaymentPlan, Product } from "@pr
 import { db } from "./db";
 import { audit } from "./audit";
 import { sendMail } from "./mail";
-import { credit } from "./wallet";
+import { credit, reevaluateWallet } from "./wallet";
 import { hashPassword } from "./auth";
 import { checkCompany, evaluateCleanMatch } from "./companies-house";
 import { autoAssignMentor } from "./mentoring";
@@ -436,6 +436,78 @@ export async function mockCardPayment(membershipId: string) {
       provider: "MOCK_CARD", reason: `${m.product.name} — full payment (simulated card)`,
     });
     await activateTx(tx, after, membershipId);
+  });
+}
+
+/**
+ * Money has arrived through the payment gateway for one checkout. Called by
+ * the webhook AND by the return page — whichever gets there first does the
+ * work, the other finds it done. Same shape as mockCardPayment: membership
+ * lock, state checked under it, ledger + activation in one transaction.
+ *
+ * `paidMinor` is what the gateway says it took. It must equal what the
+ * checkout was opened for; anything else is recorded as failed, not credited.
+ */
+export async function settleGatewayPayment(input: {
+  checkoutSessionId: string; paymentIntentId: string; paidMinor: number; currency: string; receiptUrl?: string | null;
+}): Promise<"settled" | "already_settled" | "duplicate" | "mismatch" | "unknown"> {
+  const payment = await db.payment.findUnique({ where: { checkoutSessionId: input.checkoutSessionId } });
+  if (!payment) return "unknown";
+
+  return atomic(async (tx, after) => {
+    await lockMembership(tx, payment.membershipId);
+    const p = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    if (p.status === "SUCCEEDED") return "already_settled";
+
+    if (input.paidMinor !== p.amountMinor || input.currency.toUpperCase() !== p.currency) {
+      await tx.payment.update({ where: { id: p.id }, data: { status: "FAILED", paymentIntentId: input.paymentIntentId } });
+      await audit({
+        action: "payment.amount_mismatch", entityType: "Payment", entityId: p.id,
+        after: { expectedMinor: p.amountMinor, paidMinor: input.paidMinor, currency: input.currency },
+        reason: "Gateway amount differs from the checkout amount — not credited; review in the Stripe dashboard.",
+      }, tx);
+      return "mismatch";
+    }
+
+    const m = await tx.membership.findUniqueOrThrow({
+      where: { id: p.membershipId }, include: { product: true, user: true },
+    });
+    // Two checkouts were both paid for one membership: the money is real, so
+    // it is recorded, but it buys nothing — flagged for staff to refund.
+    const duplicate = m.status !== "AWAITING_PAYMENT";
+
+    await tx.payment.update({
+      where: { id: p.id },
+      data: {
+        status: "SUCCEEDED", paidAt: new Date(), duplicate,
+        paymentIntentId: input.paymentIntentId, receiptUrl: input.receiptUrl ?? null,
+      },
+    });
+    await tx.ledgerEntry.create({
+      // Not credit(): the wallet/threshold evaluation runs below for a normal
+      // payment, and must not run at all for a duplicate.
+      data: {
+        userId: m.userId, membershipId: m.id, type: "CHARGE", amountMinor: p.amountMinor, currency: p.currency,
+        provider: "STRIPE_CARD", providerRef: input.paymentIntentId, walletEligible: !duplicate,
+        reason: duplicate
+          ? `${m.product.name} — DUPLICATE card payment, to be refunded`
+          : `${m.product.name} — full payment (card)`,
+      },
+    });
+    await audit({
+      actorId: m.userId, actorName: m.user.name,
+      action: duplicate ? "payment.duplicate" : "payment.succeeded", entityType: "Payment", entityId: p.id,
+      after: { amountMinor: p.amountMinor, paymentIntentId: input.paymentIntentId, membershipId: m.id },
+    }, tx);
+    if (duplicate) return "duplicate";
+
+    await reevaluateWallet(tx, after, m.userId);
+    await activateTx(tx, after, m.id);
+    after.push(() => sendMail(m.user.email, "Payment received — thank you",
+      `Hello ${m.user.name}, we have received your payment of ${pounds(p.amountMinor)} for ${m.product.name}.` +
+      (input.receiptUrl ? ` Your receipt: ${input.receiptUrl}` : "") +
+      ` You can see all your payments under Membership & wallet in your dashboard.`));
+    return "settled";
   });
 }
 

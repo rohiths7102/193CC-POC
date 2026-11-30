@@ -119,8 +119,8 @@ in `enrolment.ts`, `wallet.ts`, `summit.ts`, `tick.ts` or `tx.ts`.
 
 ## Not done yet
 
-- Payments and e-signature are still **simulated** (`MOCK_CARD` / `MOCK_DD`).
-  `mockCardPayment` is the shape a real gateway's webhook handler must keep.
+- Card payments are real once Stripe keys are set — [[payments-stripe]]. The
+  e-signature and Direct Debit instalments are still simulated.
 - The email code is stored in plain text (the staff phone-enrolment view reads
   it while mail is not delivered); hash it when Postmark is switched on.
 - No two-factor sign-in for staff; password minimum is still 8 characters.

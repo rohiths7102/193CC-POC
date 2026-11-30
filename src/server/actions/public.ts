@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { burnPasswordCheck, createSession, currentUser, destroySession, verifyPassword } from "@/server/auth";
 import { clearLimit, clientIp, ipFrom, isLimited, rateLimit } from "@/server/rate-limit";
 import { requestPasswordReset, resetPassword } from "@/server/password-reset";
+import { paymentsLive, startCheckout } from "@/server/payments/stripe";
 import { enrolmentAccess, safeEnrolmentReturn } from "@/server/enrolment-access";
 import { ROLE_HOME } from "@/server/rbac";
 import { startEnrolment, markSigned, mockCardPayment, startDirectDebit } from "@/server/enrolment";
@@ -46,7 +47,21 @@ export async function loginAction(_prev: { error?: string } | undefined, formDat
   await createSession(user.id, user.role);
   // Someone sent here from an enrolment step goes back to it; the step
   // itself re-checks that this account may open it.
-  redirect(safeEnrolmentReturn(formData.get("next")) ?? ROLE_HOME[user.role]);
+  const next = safeEnrolmentReturn(formData.get("next"));
+  if (next) redirect(next);
+  // An applicant who has not yet proven their email address goes straight
+  // back to that step with a fresh code, not into the portal.
+  if (user.role === "MEMBER" && !user.emailVerifiedAt) {
+    const open = await db.membership.findFirst({
+      where: { userId: user.id, status: { in: ["AWAITING_SIGNATURE", "AWAITING_PAYMENT"] } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (open) {
+      if ((await rateLimit("email-resend-min", user.id, 1, 60)).ok) await issueEmailCode(user.id);
+      redirect(`/verify-email/${open.id}`);
+    }
+  }
+  redirect(ROLE_HOME[user.role]);
 }
 
 export async function logoutAction() {
@@ -204,6 +219,21 @@ export async function payCardAction(_prev: { error?: string } | undefined, formD
   const membershipId = String(formData.get("membershipId"));
   const m = await db.membership.findUnique({ where: { id: membershipId } });
   if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
+
+  // Real payments: hand over to Stripe's hosted checkout. Nothing is marked
+  // paid here — that happens only when Stripe confirms it.
+  if (paymentsLive()) {
+    if (!(await rateLimit("checkout", membershipId, 10, 3600)).ok) return TOO_MANY;
+    let url: string;
+    try {
+      url = await startCheckout(membershipId);
+    } catch (e) {
+      console.error("[stripe] checkout failed", e);
+      return { error: "We could not open the secure payment page. Please try again in a moment." };
+    }
+    redirect(url);
+  }
+
   try {
     await mockCardPayment(membershipId);
   } catch (e) {
@@ -215,6 +245,9 @@ export async function payCardAction(_prev: { error?: string } | undefined, formD
 export async function payDirectDebitAction(_prev: { error?: string } | undefined, formData: FormData) {
   const membershipId = String(formData.get("membershipId"));
   const months = Number(formData.get("months")) === 3 ? 3 : 6;
+  // The instalment plan is still simulated. Once real card payments are on it
+  // must not be reachable, or it would activate a membership for nothing.
+  if (paymentsLive()) return { error: "Direct Debit instalments are not available online yet — please pay by card or contact the membership office." };
   const m = await db.membership.findUnique({ where: { id: membershipId } });
   if (!m || !(await enrolmentAccess(m))) return { error: "Enrolment not found." };
   try {

@@ -69,6 +69,13 @@ export async function credit(tx: Tx, after: AfterCommit, opts: {
   return entry;
 }
 
+/** Re-run the threshold rules after a ledger row written outside credit()
+ *  (a gateway payment, whose row carries the gateway's own reference). */
+export async function reevaluateWallet(tx: Tx, after: AfterCommit, userId: string) {
+  await lockUser(tx, userId);
+  await evaluateThresholds(tx, after, userId);
+}
+
 /** Caller holds the user lock (credit() takes it). */
 async function evaluateThresholds(tx: Tx, after: AfterCommit, userId: string, triggerEntryId?: string) {
   const rules = await tx.thresholdRule.findMany({ where: { active: true } });

@@ -6,6 +6,8 @@ import { db } from "@/server/db";
 import { requireUser } from "@/server/auth";
 import { manualUnlock, credit } from "@/server/wallet";
 import { atomic, lockUser } from "@/server/tx";
+import { rateLimit } from "@/server/rate-limit";
+import { appUrl } from "@/lib/app-url";
 import { confirmApplication, cancelApplication } from "@/server/summit";
 import { startEnrolment, collectNextInstalment, verifyMembership } from "@/server/enrolment";
 import { audit } from "@/server/audit";
@@ -78,6 +80,26 @@ export async function collectInstalmentAction(formData: FormData) {
   });
   revalidatePath("/portal/admin/payments");
   revalidatePath("/portal/admin/members");
+}
+
+/** Email a member the link to pay for a signed-but-unpaid membership. The
+ *  link opens their own payment page once they are signed in. */
+export async function sendPaymentLinkAction(formData: FormData) {
+  const actor = await requireUser("manage_all_memberships");
+  const membershipId = String(formData.get("membershipId"));
+  const m = await db.membership.findUnique({ where: { id: membershipId }, include: { user: true, product: true } });
+  if (!m || m.status !== "AWAITING_PAYMENT") return;
+  // At most one reminder an hour per membership, whoever clicks.
+  if (!(await rateLimit("pay-link", membershipId, 1, 3600)).ok) return;
+  await sendMail(m.user.email, `Complete your ${m.product.name} payment`,
+    `Hello ${m.user.name}, your agreement is signed and your membership is one step from active. ` +
+    `Pay securely online here: ${appUrl()}/pay/${m.id} — you will be asked to sign in first. ` +
+    `If you have forgotten your password, use "Forgot your password?" on the sign-in page.`);
+  await audit({
+    actorId: actor.id, actorName: actor.name, action: "payment.link_sent",
+    entityType: "Membership", entityId: m.id, after: { member: m.user.name },
+  });
+  revalidatePath(`/portal/admin/members/${m.userId}`);
 }
 
 // ── Admin/Sales: summit console ──

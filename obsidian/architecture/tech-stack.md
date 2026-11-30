@@ -64,6 +64,7 @@ Local DB: the `membership-db` Postgres container on `127.0.0.1:5434`.
 | `lenis` | `^1.3.26` | Smooth scrolling |
 | `zustand` | `^5.0.15` | Lightweight global state (scroll store) |
 | `resize-observer-polyfill` | `^1.5.1` | ResizeObserver fallback for animation hooks |
+| `stripe` | `^23.2.0` | Stripe's server SDK — Checkout Sessions and webhook signature checks. Server-only (`src/server/payments/stripe.ts`). See [[payments-stripe]] |
 | `zod` | `^4.6.7` | Schema validation — env (`src/env.ts`) + API payloads. See [[api-architecture]] |
 
 See [[smooth-scroll]] and [[data-flow]].

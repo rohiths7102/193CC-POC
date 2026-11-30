@@ -248,6 +248,7 @@ model Membership {
   contract      Contract?
   paymentPlan   PaymentPlan?
   ledgerEntries LedgerEntry[]
+  payments      Payment[]
 
   @@index([userId, status])
   @@index([status, periodEnd])
@@ -292,6 +293,53 @@ enum PayProvider {
   MOCK_CARD
   MOCK_DD
   MANUAL
+  STRIPE_CARD
+}
+
+enum PaymentStatus {
+  PENDING // checkout opened, not yet paid
+  SUCCEEDED
+  FAILED
+  EXPIRED // checkout abandoned
+}
+
+// One attempt to pay through the gateway. The ledger records money that
+// arrived; this records the attempt — including the ones that never complete.
+model Payment {
+  id                String        @id @default(uuid())
+  membershipId      String
+  userId            String
+  provider          PayProvider
+  status            PaymentStatus @default(PENDING)
+  amountMinor       Int
+  currency          String        @default("GBP")
+  checkoutSessionId String        @unique
+  paymentIntentId   String?       @unique
+  receiptUrl        String?
+  // Set when money arrived for a membership that was already paid — staff
+  // must refund it in the gateway's dashboard.
+  duplicate         Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  paidAt            DateTime?
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([membershipId, status])
+  @@index([userId])
+}
+
+// Every webhook the gateway delivers, once. The unique key is what makes a
+// redelivered event a no-op.
+model WebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String
+  eventId     String
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
+
+  @@unique([provider, eventId])
 }
 
 model LedgerEntry {

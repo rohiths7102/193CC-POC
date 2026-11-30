@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PartyPopper, ArrowRight } from "lucide-react";
 import { db } from "@/server/db";
 import { requireEnrolmentAccess } from "@/server/enrolment-access";
+import { reconcileMembership } from "@/server/payments/stripe";
 import { walletBalance } from "@/server/wallet";
 import { gbp, ukDate } from "@/lib/utils";
 import { GlassCard, Badge, LinkButton, STATUS_TONE } from "@/components/ui";
@@ -17,12 +18,22 @@ export const metadata = { robots: { index: false, follow: false } };
 
 export default async function StatusPage({ params }: { params: Promise<{ membershipId: string }> }) {
   const { membershipId } = await params;
-  const m = await db.membership.findUnique({
+  const load = () => db.membership.findUnique({
     where: { id: membershipId },
     include: { product: true, user: true, contract: true, paymentPlan: true },
   });
+  let m = await load();
   if (!m) notFound();
   await requireEnrolmentAccess(m, `/status/${m.id}`);
+  // Back from the payment page: confirm with Stripe directly rather than
+  // waiting for its webhook, so the member sees the real result at once.
+  let confirming = false;
+  if (m.status === "AWAITING_PAYMENT") {
+    await reconcileMembership(m.id);
+    m = (await load()) ?? m;
+    confirming = m.status === "AWAITING_PAYMENT"
+      && (await db.payment.count({ where: { membershipId: m.id, status: "PENDING" } })) > 0;
+  }
   const balance = await walletBalance(m.userId);
   const active = m.status === "ACTIVE";
 
@@ -56,7 +67,8 @@ export default async function StatusPage({ params }: { params: Promise<{ members
               <div className="mt-4"><Badge tone={STATUS_TONE[m.status] ?? "grey"}>{m.status.replace(/_/g, " ")}</Badge></div>
               <p className="mt-4 text-sm text-mist">
                 {m.status === "AWAITING_SIGNATURE" && <>Your agreement is ready. <Link className="text-gold-300 underline" href={`/sign/${m.id}`}>Sign it now</Link>.</>}
-                {m.status === "AWAITING_PAYMENT" && <>Contract signed — <Link className="text-gold-300 underline" href={`/pay/${m.id}`}>complete payment</Link> to activate.</>}
+                {m.status === "AWAITING_PAYMENT" && !confirming && <>Contract signed — <Link className="text-gold-300 underline" href={`/pay/${m.id}`}>complete payment</Link> to activate.</>}
+                {confirming && <>If you have just paid, your bank may still be confirming it — refresh this page in a moment. If you did not finish, you can <Link className="text-gold-300 underline" href={`/pay/${m.id}`}>return to payment</Link>.</>}
                 {m.status === "PENDING_VERIFICATION" && <>Signed and paid ✓ — you’re one check away from full membership.</>}
                 {["LAPSED", "CANCELLED", "EXPIRED"].includes(m.status) && "This membership is no longer active. Contact the team to re-enrol."}
               </p>

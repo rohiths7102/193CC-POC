@@ -45,6 +45,7 @@
     "react-dom": "19.3.0",
     "resize-observer-polyfill": "^1.5.1",
     "spring-text-engine": "^0.1.5",
+    "stripe": "^23.2.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },

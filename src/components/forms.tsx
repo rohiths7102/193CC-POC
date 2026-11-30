@@ -384,7 +384,29 @@ export function SignForm({ membershipId }: { membershipId: string }) {
   );
 }
 
-export function PayForms({ membershipId, priceMinor, allowsDirectDebit }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean }) {
+/** Real card payment: one button that hands over to Stripe's hosted checkout.
+ *  No card fields here — the card number is typed on Stripe's page, never ours. */
+function StripePayForm({ membershipId, priceMinor }: { membershipId: string; priceMinor: number }) {
+  const [state, action] = useActionState(payCardAction as FormAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="membershipId" value={membershipId} />
+      <p className="text-sm leading-6 text-ivory-100">
+        You will be taken to Stripe’s secure payment page to pay by card, Apple Pay or Google Pay,
+        then brought straight back here. A receipt is emailed to you.
+      </p>
+      <FormError error={state?.error} />
+      <Submit size="lg">Pay £{(priceMinor / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })} securely</Submit>
+    </form>
+  );
+}
+
+export function PayForms({ membershipId, priceMinor, allowsDirectDebit, live = false }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean; live?: boolean }) {
+  if (live) return <StripePayForm membershipId={membershipId} priceMinor={priceMinor} />;
+  return <SimulatedPayForms membershipId={membershipId} priceMinor={priceMinor} allowsDirectDebit={allowsDirectDebit} />;
+}
+
+function SimulatedPayForms({ membershipId, priceMinor, allowsDirectDebit }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean }) {
   const [cardState, cardAction] = useActionState(payCardAction as FormAction, undefined);
   const [ddState, ddAction] = useActionState(payDirectDebitAction as FormAction, undefined);
   const [tab, setTab] = useState<"card" | "dd">("card");

@@ -17,6 +17,32 @@ Template: [[templates/adr-note]].
 
 ---
 
+## ADR-0035 — Card payments are Stripe Checkout; "paid" is what Stripe says
+
+**Status:** Accepted · 2026-11-30 · full note: [[payments-stripe]]
+
+**Decision.** Memberships are paid on Stripe's hosted Checkout page. This
+server creates a session for the fee frozen on the membership and redirects.
+A payment counts only when Stripe reports it: through the signed webhook, or
+through a direct lookup of the session when the member returns. Both call one
+function (`settleGatewayPayment`) under the membership lock.
+
+**Why.** Hosted Checkout keeps card data off this server entirely (the
+smallest PCI scope), is built for phones, and brings Apple Pay / Google Pay
+and 3-D Secure with no extra work. Settling from two independent signals means
+a late or misconfigured webhook cannot leave a paying member inactive, and a
+member who closes the tab is still activated.
+
+**Rejected.** Card fields on our own page (Stripe Elements): more control over
+the look, but more to build and secure, for no benefit to this flow. Trusting
+the success redirect: anyone can type that URL.
+
+**Consequences.** Stripe's SDK is a dependency. Simulated card and Direct
+Debit are unreachable once the key is set, so instalments are unavailable
+online until a real mandate flow is built. Refunds are made in Stripe and
+recorded by hand. A duplicate payment is kept in the ledger, excluded from the
+wallet, and flagged for refund.
+
 ## ADR-0034 — State changes are locked transactions; sessions and limits live in Postgres
 
 **Status:** Accepted · 2026-11-30 · full note: [[integrity]]

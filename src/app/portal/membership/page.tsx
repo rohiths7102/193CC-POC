@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MembershipPage() {
   const user = await requireUser("view_credit_wallet");
-  const [memberships, ledger, wallet] = await Promise.all([
+  const [memberships, ledger, wallet, payments] = await Promise.all([
     db.membership.findMany({
       where: { userId: user.id },
       include: { product: true, contract: true, paymentPlan: true },
@@ -18,7 +18,15 @@ export default async function MembershipPage() {
     }),
     db.ledgerEntry.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
     thresholdProgress(user.id),
+    db.payment.findMany({
+      where: { userId: user.id, status: "SUCCEEDED", receiptUrl: { not: null } },
+      select: { paymentIntentId: true, receiptUrl: true },
+    }),
   ]);
+  // A card payment's ledger row carries the gateway's reference; its receipt
+  // is on the matching Payment.
+  const receipts = new Map<string, string>();
+  for (const p of payments) if (p.paymentIntentId && p.receiptUrl) receipts.set(p.paymentIntentId, p.receiptUrl);
 
   return (
     <PageFx>
@@ -64,11 +72,15 @@ export default async function MembershipPage() {
                 </p>
               )}
             </div>
-            {m.contract && (
-              <LinkButton href={`/portal/membership/contract/${m.id}`} variant="ghost" size="sm">
-                <Download className="h-3.5 w-3.5" /> View contract
-              </LinkButton>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {m.status === "AWAITING_SIGNATURE" && <LinkButton href={`/sign/${m.id}`} size="sm">Sign agreement</LinkButton>}
+              {m.status === "AWAITING_PAYMENT" && <LinkButton href={`/pay/${m.id}`} size="sm">Complete payment</LinkButton>}
+              {m.contract && (
+                <LinkButton href={`/portal/membership/contract/${m.id}`} variant="ghost" size="sm">
+                  <Download className="h-3.5 w-3.5" /> View contract
+                </LinkButton>
+              )}
+            </div>
           </GlassCard>
         ))}
       </div>
@@ -77,7 +89,7 @@ export default async function MembershipPage() {
         <Wallet className="h-5 w-5 text-gold-400" /> Payment ledger
       </h2>
       <p className="mb-4 mt-1 text-xs text-mist">Append-only — every movement is permanent and auditable.</p>
-      <Table head={["Date", "Type", "Detail", "Amount", "Wallet"]}>
+      <Table head={["Date", "Type", "Detail", "Amount", "Wallet", "Receipt"]}>
         {ledger.map((l) => (
           <tr key={l.id}>
             <Td>{ukDate(l.createdAt)}</Td>
@@ -85,6 +97,11 @@ export default async function MembershipPage() {
             <Td><span className="block max-w-72 truncate" title={l.reason ?? undefined}>{l.reason ?? "—"}</span></Td>
             <Td className={l.amountMinor < 0 ? "text-red-300" : "text-ivory-50"}>{gbp(l.amountMinor)}</Td>
             <Td>{l.walletEligible ? "✓" : "—"}</Td>
+            <Td>
+              {receipts.get(l.providerRef)
+                ? <a href={receipts.get(l.providerRef)} target="_blank" rel="noopener noreferrer" className="text-gold-300 underline underline-offset-2">View</a>
+                : "—"}
+            </Td>
           </tr>
         ))}
       </Table>

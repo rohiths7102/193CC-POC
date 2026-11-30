@@ -61,6 +61,15 @@ const serverSchema = z.object({
   /** "true" prints the demo sign-ins on /login. Never set this on a public host. */
   SHOW_DEMO_LOGINS: optionalString(),
 
+  // ── Payments (Stripe) ──
+  /** Secret key (sk_live_… / sk_test_…). Set = real card payments through
+   *  Stripe Checkout. Unset = the simulated payment screen. */
+  STRIPE_SECRET_KEY: optionalString(),
+  /** Signing secret of the webhook endpoint (whsec_…) for /api/webhooks/stripe. */
+  STRIPE_WEBHOOK_SECRET: optionalString(),
+  /** Override the Stripe API origin — for a local test double only. */
+  STRIPE_API_BASE: optionalUrl(),
+
   // ── Integrations (each is optional; the feature degrades without it) ──
   /** Postmark server token. Unset = mail is recorded in the outbox only. */
   POSTMARK_SERVER_TOKEN: optionalString(),
@@ -100,6 +109,9 @@ export function getServerEnv() {
     RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL,
     UNDER_CONSTRUCTION: process.env.UNDER_CONSTRUCTION,
     SHOW_DEMO_LOGINS: process.env.SHOW_DEMO_LOGINS,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_API_BASE: process.env.STRIPE_API_BASE,
     POSTMARK_SERVER_TOKEN: process.env.POSTMARK_SERVER_TOKEN,
     MAIL_FROM: process.env.MAIL_FROM,
     COMPANIES_HOUSE_API_KEY: process.env.COMPANIES_HOUSE_API_KEY,

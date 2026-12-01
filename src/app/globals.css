@@ -34,8 +34,11 @@
   --color-amber: #d6b47c;
   --color-amber-deep: #a97b45;
 
-  --font-display: var(--font-roboto-condensed), Arial Narrow, sans-serif;
-  --font-sans: var(--font-roboto), system-ui, sans-serif;
+  /* One type system across the public site and the portal (ADR-0039): the
+     serif for anything that is a title or a figure, Geist for everything read.
+     `font-display` and `font-sans` are the ported names for the same two. */
+  --font-display: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
   --radius: 3px;
@@ -902,4 +905,31 @@ html.lenis, html.lenis body { height: auto; }
 @utility text-outline-lords {
   color: transparent;
   -webkit-text-stroke: 1px var(--raw-color-gold-400);
+}
+
+/* Instrument Serif ships one weight. Classes left over from the condensed face
+   (font-thin, font-light, font-semibold on a title) must not make the browser
+   fake a bold or a hairline out of it. */
+.font-display,
+.font-headline {
+  font-synthesis: none;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+/* `font-display` is the ported name, used for card and section titles at
+   18–24px — sizes chosen for a wide condensed sans. The serif is lighter and
+   smaller on the body at the same size; this evens out its x-height so those
+   titles keep their presence without touching forty call sites. */
+.font-display {
+  font-size-adjust: 0.5;
+}
+
+/* Numbers people act on — balances, counts, hours. The serif's "1" is a
+   lowercase-L shape, so "1 / 2 hrs" read as "l / 2 hrs"; figures are set in
+   the sans with lining, equal-width digits. */
+@utility figure {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 300;
+  letter-spacing: -0.015em;
 }

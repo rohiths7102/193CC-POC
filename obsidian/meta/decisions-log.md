@@ -17,6 +17,30 @@ Template: [[templates/adr-note]].
 
 ---
 
+## ADR-0039 — One type system and one accent for every page
+
+**Status:** Accepted · 2026-12-01 · completes the visual half of ADR-0029/0030 · note: [[design-system]]
+
+**Decision.** The ported pages take the home page's language rather than keep
+their own: Instrument Serif for titles, Geist for text, JetBrains Mono for
+labels; gold for emphasised type, red only for surfaces; one button. Done by
+re-pointing the ported token names (`font-display`, `font-sans`) and the
+shared components, not by rewriting each page.
+
+**Why.** The site had two looks: an editorial home page and a funnel and
+portal in a condensed sans with red type and mixed button styles. Someone
+moving from the home page to *Join* changed brands mid-journey. Re-pointing
+the tokens changes ~130 call sites consistently in one place and removes two
+font families from every page.
+
+**Rejected.** Converting page by page (weeks, and inconsistent meanwhile). A
+new palette or typeface (the client approved this one). Serif numerals for
+data (the "1" is ambiguous).
+
+**Consequences.** `font-display` and `font-headline` are now the same face;
+new code uses `font-headline`. Titles cannot be bold. Numbers people act on
+use `figure`. Any new text colour for emphasis is `text-accent`.
+
 ## ADR-0038 — Analytics are first-party and cookieless; notifications mirror email
 
 **Status:** Accepted · 2026-12-01 · note: [[activity-notifications]]

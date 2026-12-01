@@ -194,6 +194,25 @@ If you are reaching past this list, you want `<Hover>` — see
 Font: **Onest** (`next/font/google`), bound to `--font-onest` → `--font-sans`.
 Loaded in `src/app/layout.tsx` and exposed on `<body>` as `--font-onest`.
 
+## This project's look (193 CC) — ADR-0039
+
+One system across the public site, the sign-up funnel and the portal.
+
+| Part | Rule |
+|---|---|
+| Titles | Instrument Serif — `font-headline` (new code) or `font-display` (the ported name; same face, x-height evened out with `font-size-adjust` for its 18–24 px card titles). One weight: never bold, never faux. |
+| Reading text, labels, buttons | Geist — `font-body` / `font-sans`. |
+| Kickers, field labels, captions | JetBrains Mono, 11 px, uppercase, tracked. |
+| Figures (balances, counts, hours) | the `figure` utility — Geist, light, lining equal-width digits. Not the serif: its "1" reads as "l". |
+| Text colour | ivory for copy, **gold (`text-accent`) for emphasis** — links, icons, prices, kickers. Red is a surface and a light, never type (ADR-0031): there is no `text-gold-*` left in `src/`. |
+| Buttons | `Button` / `LinkButton` (`src/components/ui.tsx`): small capitals, 0.14em tracking, squared. Primary = chamber red + ivory; secondary (`ghost`) = hairline outline that turns gold; destructive = red outline. No hand-rolled gradient pills. |
+| Fields | `inputCls`: night ground, hairline border, gold focus ring; `Field` label in mono. |
+| Focus | always a gold outline (`outline-accent`). |
+
+The `gold-*` colour names in `@theme` are still the **red** scale (surfaces,
+tints, borders); `accent` / `gilt` are the gold. Renaming the scale is the
+next step of the ADR-0029 clean-up.
+
 ## Styling rules
 
 - Use utilities in JSX `className`; keep class strings short and readable.

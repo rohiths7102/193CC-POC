@@ -36,11 +36,11 @@ export default async function MembershipPage() {
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <GlassCard className="p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mist">Credited balance</p>
-          <p className="mt-2 font-display text-3xl text-gold-grad">{gbp(wallet.balance)}</p>
+          <p className="figure mt-2 text-3xl text-gold-grad">{gbp(wallet.balance)}</p>
         </GlassCard>
         <GlassCard className="p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mist">Major Event threshold</p>
-          <p className="mt-2 font-display text-3xl text-ivory-50">{gbp(wallet.threshold)}</p>
+          <p className="figure mt-2 text-3xl text-ivory-50">{gbp(wallet.threshold)}</p>
         </GlassCard>
         <GlassCard className="p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mist">Status</p>
@@ -67,7 +67,7 @@ export default async function MembershipPage() {
               </p>
               {m.contract?.signedAt && (
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-mist">
-                  <FileText className="h-3.5 w-3.5 text-gold-500" />
+                  <FileText className="h-3.5 w-3.5 text-accent" />
                   Signed by {m.contract.signerName} on {ukDate(m.contract.signedAt)} · stored on your record
                 </p>
               )}
@@ -86,7 +86,7 @@ export default async function MembershipPage() {
       </div>
 
       <h2 className="mt-10 flex items-center gap-2 font-display text-xl text-ivory-50">
-        <Wallet className="h-5 w-5 text-gold-400" /> Payment ledger
+        <Wallet className="h-5 w-5 text-accent" /> Payment ledger
       </h2>
       <p className="mb-4 mt-1 text-xs text-mist">Append-only — every movement is permanent and auditable.</p>
       <Table head={["Date", "Type", "Detail", "Amount", "Wallet", "Receipt"]}>
@@ -99,7 +99,7 @@ export default async function MembershipPage() {
             <Td>{l.walletEligible ? "✓" : "—"}</Td>
             <Td>
               {receipts.get(l.providerRef)
-                ? <a href={receipts.get(l.providerRef)} target="_blank" rel="noopener noreferrer" className="text-gold-300 underline underline-offset-2">View</a>
+                ? <a href={receipts.get(l.providerRef)} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">View</a>
                 : "—"}
             </Td>
           </tr>

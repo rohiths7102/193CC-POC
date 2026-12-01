@@ -145,7 +145,7 @@ export function MobileNav() {
                           <span className="block font-display text-xl leading-snug text-ivory-50">{l.label}</span>
                           <span className="mt-0.5 block text-xs text-mist">{l.note}</span>
                         </span>
-                        <ArrowRight className="h-4 w-4 shrink-0 text-gold-500" />
+                        <ArrowRight className="h-4 w-4 shrink-0 text-accent" />
                       </Link>
                     </motion.li>
                   ))}
@@ -156,7 +156,7 @@ export function MobileNav() {
                 <Link
                   href="/join"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-6 text-sm font-medium text-ink-950"
+                  className="flex min-h-13 w-full items-center justify-center gap-2 px-6 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Become a member <ArrowRight className="h-4 w-4" />
                 </Link>

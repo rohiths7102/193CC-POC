@@ -20,7 +20,7 @@ export default async function AdminDealflow() {
   return (
     <PageFx>
       <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-gold-500/12 p-2.5 text-gold-400"><Handshake className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-gold-500/12 p-2.5 text-accent"><Handshake className="h-5 w-5" /></span>
         <div>
           <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Deal-flow coordination</h1>
           <p className="mt-1 text-sm text-mist">{pitches.length} opportunities · {totalInterests} expressions of interest — matchmaking view for Summit day.</p>

@@ -20,7 +20,7 @@ export default async function InvestorDealflow() {
   return (
     <PageFx>
       <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-gold-500/12 p-2.5 text-gold-400"><Eye className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-gold-500/12 p-2.5 text-accent"><Eye className="h-5 w-5" /></span>
         <div>
           <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Deal-flow</h1>
           <p className="mt-1 text-sm text-mist">Enterprise opportunities shared with investor consent, ahead of the Summit. Payment and contact data are never exposed here.</p>
@@ -45,7 +45,7 @@ export default async function InvestorDealflow() {
               {((p.materials as string[]) ?? []).length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {(p.materials as string[]).map((m, i) => (
-                    <a key={m} href={`/api/files/${m}`} className="rounded-full border border-line px-3 py-1 text-xs text-gold-300 hover:bg-gold-500/10">
+                    <a key={m} href={`/api/files/${m}`} className="rounded-full border border-line px-3 py-1 text-xs text-accent hover:bg-gold-500/10">
                       Material {i + 1}
                     </a>
                   ))}

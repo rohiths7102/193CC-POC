@@ -78,7 +78,7 @@ export default async function SummitHub() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Landmark className="h-5 w-5 text-gold-400" />
+                    <Landmark className="h-5 w-5 text-accent" />
                     <h2 className="font-display text-2xl text-ivory-50">{next.name}</h2>
                     <Badge tone="green">Applications open</Badge>
                   </div>
@@ -148,7 +148,7 @@ export default async function SummitHub() {
             { icon: <Clock className="h-4 w-4" />, t: "One opportunity per event", d: "One member, one slot, one category, per Summit — the same standard for every applicant." },
           ].map((s, i) => (
             <li key={s.t} className="flex gap-4 rounded-xl border hairline bg-ink-800/40 px-5 py-4">
-              <span className="mt-0.5 rounded-lg bg-gold-500/12 p-2 text-gold-400">{s.icon}</span>
+              <span className="mt-0.5 rounded-lg bg-gold-500/12 p-2 text-accent">{s.icon}</span>
               <span>
                 <strong className="text-ivory-50">{i + 1}. {s.t}.</strong>{" "}
                 <span className="text-sm leading-7 text-mist">{s.d}</span>
@@ -201,7 +201,7 @@ export default async function SummitHub() {
       />
 
       <p className="text-center text-xs text-mist">
-        Comparing options? <Link href="/join" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2">See all membership tiers</Link>.
+        Comparing options? <Link href="/join" className="text-accent underline decoration-gold-500/40 underline-offset-2">See all membership tiers</Link>.
       </p>
     </GuideShell>
   );

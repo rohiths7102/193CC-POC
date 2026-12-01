@@ -16,7 +16,7 @@ export async function ResetPasswordView({ token }: { token: string }) {
       ) : (
         <p className="text-center text-sm leading-6 text-ivory-100">
           Reset links work once and expire after 30 minutes.{" "}
-          <Link href="/forgot-password" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">
+          <Link href="/forgot-password" className="text-accent underline decoration-gold-500/40 underline-offset-2 hover:text-accent">
             Ask for a new one
           </Link>
           .

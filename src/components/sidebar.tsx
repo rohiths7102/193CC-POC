@@ -101,7 +101,7 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
             }}
           >
             <div className="flex items-center gap-3 border-b hairline px-5 py-4">
-              <Search className="h-4 w-4 shrink-0 text-gold-400" />
+              <Search className="h-4 w-4 shrink-0 text-accent" />
               <input
                 ref={inputRef}
                 value={q}
@@ -134,7 +134,7 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
                       i === sel ? "bg-gold-500/12 text-ivory-50 ring-1 ring-line" : "text-mist"
                     )}
                   >
-                    <span className={cn(i === sel ? "text-gold-400" : "text-mist")}>{ICONS[item.icon]}</span>
+                    <span className={cn(i === sel ? "text-accent" : "text-mist")}>{ICONS[item.icon]}</span>
                     <span className="flex-1">{item.label}</span>
                     {i === sel && <CornerDownLeft className="h-3.5 w-3.5 text-gold-500/70" />}
                   </button>
@@ -236,7 +236,7 @@ export function PortalShell({
               <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-gold-500/12 ring-1 ring-line"
                 transition={{ type: "spring", stiffness: 380, damping: 32 }} />
             )}
-            <span className={cn("relative z-10", active && "text-gold-400")}>{ICONS[item.icon]}</span>
+            <span className={cn("relative z-10", active && "text-accent")}>{ICONS[item.icon]}</span>
             <span className="relative z-10">{item.label}</span>
             {item.badge ? (
               <span className="relative z-10 ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-gold-500/25 px-2 py-0.5 text-xs font-medium text-ivory-50">

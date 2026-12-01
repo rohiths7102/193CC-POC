@@ -14,7 +14,7 @@ export default async function ManualEnrol() {
   return (
     <PageFx>
       <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-gold-500/12 p-2.5 text-gold-400"><UserPlus className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-gold-500/12 p-2.5 text-accent"><UserPlus className="h-5 w-5" /></span>
         <div>
           <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Manual enrolment</h1>
           <p className="mt-1 text-sm text-mist">For phone and offline sign-ups. Identical gates to online: the member still e-signs and pays before anything activates — no side doors.</p>

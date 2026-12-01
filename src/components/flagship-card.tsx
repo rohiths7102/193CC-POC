@@ -101,10 +101,10 @@ export function FlagshipCard({
               is institutional, so that is what overlaps here. */}
           <div className="absolute inset-x-6 bottom-6 flex flex-wrap items-end gap-3 lg:inset-x-8 lg:bottom-8">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-medium tracking-wide backdrop-blur-md">
-              <Landmark className="h-3.5 w-3.5 text-gold-300" /> House of Lords · UK Parliament
+              <Landmark className="h-3.5 w-3.5 text-accent" /> House of Lords · UK Parliament
             </span>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-medium tracking-wide backdrop-blur-md">
-              <ShieldCheck className="h-3.5 w-3.5 text-gold-300" /> Companies House 14499310
+              <ShieldCheck className="h-3.5 w-3.5 text-accent" /> Companies House 14499310
             </span>
           </div>
         </div>
@@ -114,7 +114,7 @@ export function FlagshipCard({
           <div>
             <div className="flex items-center justify-between gap-4">
               <span className="kicker">Flagship tier</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
                 <Crown className="h-3 w-3" /> Investor ready
               </span>
             </div>
@@ -131,7 +131,7 @@ export function FlagshipCard({
               <ul className="mt-4 grid gap-x-6 gap-y-2.5 text-[13.5px] leading-snug text-white/85 sm:grid-cols-2">
                 {entitlements.map((e) => (
                   <li key={e.id} className="flex gap-2.5">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" />
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                     {e.label}
                   </li>
                 ))}

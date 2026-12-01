@@ -46,7 +46,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
         {/* Wallet + override */}
         <GlassCard strong className="p-7">
           <div className="flex items-center gap-2.5">
-            <Crown className="h-5 w-5 text-gold-400" />
+            <Crown className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg text-ivory-50">Credit wallet & Major Event</h2>
           </div>
           <div className="mt-5 flex items-center gap-6">

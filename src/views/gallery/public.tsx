@@ -51,7 +51,7 @@ export async function GalleryView() {
               {albums.filter((a) => a.category === c).map((a) => (
                 <li key={a.id}>
                   <Link href={`/gallery/${a.slug}`}
-                    className="group block overflow-hidden rounded-2xl border border-line bg-night transition-colors duration-[var(--duration-quick)] ease-editorial hover:border-gold-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300">
+                    className="group block overflow-hidden rounded-2xl border border-line bg-night transition-colors duration-[var(--duration-quick)] ease-editorial hover:border-gold-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                     <span className="relative block aspect-[4/3] overflow-hidden bg-night">
                       {a.cover && (
                         <Image src={`/api/gallery/${a.cover.key}`} alt="" fill

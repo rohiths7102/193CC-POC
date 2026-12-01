@@ -30,13 +30,13 @@ export function Steps({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold",
                   done && "border-line bg-gold-500 text-ink-950",
-                  active && "border-line bg-gold-500/15 text-gold-300 shadow-glow",
+                  active && "border-line bg-gold-500/15 text-accent shadow-glow",
                   !done && !active && "border-line text-mist"
                 )}
               >
                 <span className="font-display">{done ? "✓" : NUMERALS[i]}</span>
               </motion.span>
-              <span className={cn("hidden text-[10px] uppercase tracking-widest sm:block", active ? "text-gold-300" : "text-mist")}>{label}</span>
+              <span className={cn("hidden text-[10px] uppercase tracking-widest sm:block", active ? "text-accent" : "text-mist")}>{label}</span>
               {HINTS[i] && <span className="hidden text-[10px] text-mist sm:block">{HINTS[i]}</span>}
             </div>
             {n < STEPS.length && (
@@ -80,7 +80,7 @@ export function VerificationTimeline() {
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold",
                 n.state === "done" && "border-emerald-400 bg-emerald-400/15 text-emerald-300",
-                n.state === "active" && "border-line bg-gold-500/15 text-gold-300 shadow-glow",
+                n.state === "active" && "border-line bg-gold-500/15 text-accent shadow-glow",
                 n.state === "todo" && "border-line text-mist"
               )}
             >

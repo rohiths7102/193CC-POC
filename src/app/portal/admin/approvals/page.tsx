@@ -33,7 +33,7 @@ export default async function Approvals() {
       <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Content approvals</h1>
       <p className="mt-1.5 text-sm text-mist">Nothing publishes to the public site without an administrator decision — every action is audited and the member is notified.</p>
 
-      <h2 className="mt-8 flex items-center gap-2 font-display text-xl text-ivory-50"><Newspaper className="h-5 w-5 text-gold-400" /> Articles</h2>
+      <h2 className="mt-8 flex items-center gap-2 font-display text-xl text-ivory-50"><Newspaper className="h-5 w-5 text-accent" /> Articles</h2>
       <div className="mt-4 space-y-4">
         {articles.length === 0 && <Empty title="No articles awaiting review" />}
         {articles.map((a) => (
@@ -63,7 +63,7 @@ export default async function Approvals() {
         ))}
       </div>
 
-      <h2 className="mt-10 flex items-center gap-2 font-display text-xl text-ivory-50"><Clapperboard className="h-5 w-5 text-gold-400" /> Branding video pipeline</h2>
+      <h2 className="mt-10 flex items-center gap-2 font-display text-xl text-ivory-50"><Clapperboard className="h-5 w-5 text-accent" /> Branding video pipeline</h2>
       <div className="mt-4 space-y-4">
         {videos.length === 0 && <Empty title="No videos in production" />}
         {videos.map((v) => {
@@ -91,7 +91,7 @@ export default async function Approvals() {
                   {next.status === "DELIVERED" && (
                     <label className="block">
                       <span className="mb-1 block text-[10px] uppercase tracking-widest text-mist">Final asset</span>
-                      <input name="asset" type="file" className="block text-xs text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-3 file:py-3 file:text-xs file:text-gold-300" />
+                      <input name="asset" type="file" className="block text-xs text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-3 file:py-3 file:text-xs file:text-accent" />
                     </label>
                   )}
                   <Button size="sm" variant="ghost">{next.label} →</Button>

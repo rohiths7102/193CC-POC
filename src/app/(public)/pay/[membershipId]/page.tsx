@@ -43,7 +43,7 @@ export default async function PayPage({ params }: { params: Promise<{ membership
       <Steps current={4} />
       <Reveal>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <CreditCard className="h-6 w-6 shrink-0 text-gold-400" />
+          <CreditCard className="h-6 w-6 shrink-0 text-accent" />
           <h1 className="font-display text-3xl text-ivory-50">Payment</h1>
           <Badge tone="green" className="shrink-0 whitespace-nowrap">Contract signed ✓</Badge>
         </div>

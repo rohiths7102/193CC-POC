@@ -45,7 +45,7 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
       <Steps current={2} />
       <Reveal>
         <div className="mt-8 flex items-center gap-3">
-          <MailCheck className="h-6 w-6 text-gold-400" />
+          <MailCheck className="h-6 w-6 text-accent" />
           <h1 className="font-display text-3xl text-ivory-50">Confirm your email</h1>
         </div>
         <p className="mt-2 text-sm leading-6 text-mist">

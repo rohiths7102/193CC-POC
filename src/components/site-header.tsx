@@ -28,7 +28,7 @@ export function SiteHeader() {
   return (
     <>
     {/* First stop for a keyboard: past the navigation, to the page itself. */}
-    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-paper focus:px-5 focus:py-3 focus:text-sm focus:text-ivory-50 focus:outline-2 focus:outline-gold-300">
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-paper focus:px-5 focus:py-3 focus:text-sm focus:text-ivory-50 focus:outline-2 focus:outline-accent">
       Skip to content
     </a>
     <header

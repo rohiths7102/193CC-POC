@@ -109,7 +109,7 @@ export function ProgressRing({
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-display text-2xl text-ivory-50">{label}</span>
+        <span className="figure text-2xl text-ivory-50">{label}</span>
         {sublabel && <span className="mt-1 text-[11px] uppercase tracking-widest text-mist">{sublabel}</span>}
       </div>
     </div>

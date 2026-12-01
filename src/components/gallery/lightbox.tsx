@@ -37,7 +37,7 @@ export function GalleryGrid({ items }: { items: ViewItem[] }) {
               ref={(el) => { triggers.current[n] = el; }}
               onClick={() => setOpen(n)}
               aria-label={item.kind === "VIDEO" ? `Play video: ${item.caption ?? item.alt}` : `View photo ${n + 1} of ${items.length}${item.alt ? `: ${item.alt}` : ""}`}
-              className="group relative block w-full overflow-hidden rounded-xl border border-line bg-night text-left transition-colors duration-[var(--duration-quick)] ease-editorial hover:border-gold-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+              className="group relative block w-full overflow-hidden rounded-xl border border-line bg-night text-left transition-colors duration-[var(--duration-quick)] ease-editorial hover:border-gold-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {item.kind === "IMAGE" ? (
                 <Image
@@ -145,7 +145,7 @@ function Lightbox({
             </p>
             <button
               ref={closeButton} type="button" onClick={onClose} aria-label="Close viewer"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -185,11 +185,11 @@ function Lightbox({
             {items.length > 1 && (
               <>
                 <button type="button" onClick={() => step(-1)} aria-label="Previous"
-                  className="pointer-events-auto absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:left-4">
+                  className="pointer-events-auto absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-accent sm:left-4">
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => step(1)} aria-label="Next"
-                  className="pointer-events-auto absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-gold-300 sm:right-4">
+                  className="pointer-events-auto absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-night/80 text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-accent sm:right-4">
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               </>

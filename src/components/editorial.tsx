@@ -49,7 +49,7 @@ export function GuideShell({
           <ArrowLeft className="h-4 w-4" /> {backLabel}
         </Link>
         <Reveal>
-          <p className="mt-8 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-gold-500">
+          <p className="mt-8 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-accent">
             <span className="h-px w-8 bg-gold-500/40" aria-hidden />
             {kicker}
           </p>
@@ -113,7 +113,7 @@ export function FaqBlock({ title = "Frequently asked questions", faqs }: { title
           {faqs.map((f) => (
             <details key={f.q} className="group rounded-xl border hairline bg-ink-800/40">
               <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-5 py-4 text-sm font-medium text-ivory-50 marker:content-none">
-                <span aria-hidden className="inline-block shrink-0 text-gold-400 transition-transform group-open:rotate-90">›</span>
+                <span aria-hidden className="inline-block shrink-0 text-accent transition-transform group-open:rotate-90">›</span>
                 {f.q}
               </summary>
               <p className="mx-5 mb-4 border-t hairline pt-3 text-sm leading-7 text-mist">{f.a}</p>
@@ -128,7 +128,7 @@ export function FaqBlock({ title = "Frequently asked questions", faqs }: { title
 export function CheckItem({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-3 rounded-xl border hairline bg-ink-800/40 px-4 py-3 text-sm leading-6 text-ivory-200">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line text-[11px] text-gold-400">✓</span>
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line text-[11px] text-accent">✓</span>
       <span>{children}</span>
     </li>
   );

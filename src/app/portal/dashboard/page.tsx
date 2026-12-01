@@ -69,7 +69,7 @@ export default async function MemberDashboard() {
           />
           <div className="flex-1">
             <div className="flex items-center gap-2.5">
-              <Crown className="h-5 w-5 text-gold-400" />
+              <Crown className="h-5 w-5 text-accent" />
               <h2 className="font-display text-xl text-ivory-50">Major Event credit wallet</h2>
             </div>
             {majorUnlocked ? (
@@ -92,7 +92,7 @@ export default async function MemberDashboard() {
             ) : (
               <p className="mt-3 text-sm leading-6 text-mist">
                 Every payment on qualifying memberships credits this wallet.
-                <strong className="text-gold-300"> {gbp(wallet.remaining)} more</strong> unlocks the Major Event automatically — no forms, no waiting.
+                <strong className="text-accent"> {gbp(wallet.remaining)} more</strong> unlocks the Major Event automatically — no forms, no waiting.
               </p>
             )}
           </div>
@@ -101,12 +101,12 @@ export default async function MemberDashboard() {
         {/* Mentoring quick view */}
         <GlassCard className="p-7">
           <div className="flex items-center gap-2.5">
-            <CalendarClock className="h-5 w-5 text-gold-400" />
+            <CalendarClock className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg text-ivory-50">Mentoring this month</h2>
           </div>
           {ent.mentoringHours > 0 ? (
             <>
-              <p className="mt-4 font-display text-4xl text-ivory-50">
+              <p className="figure mt-4 text-4xl text-ivory-50">
                 {usedH}<span className="text-xl text-mist"> / {ent.mentoringHours} hrs</span>
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-700">
@@ -135,10 +135,10 @@ export default async function MemberDashboard() {
               {has ? (
                 <Link href={b.href}>
                   <GlassCard className="group h-full p-5 transition-colors hover:border-line">
-                    <span className="inline-flex rounded-lg bg-gold-500/12 p-2 text-gold-400">{b.icon}</span>
+                    <span className="inline-flex rounded-lg bg-gold-500/12 p-2 text-accent">{b.icon}</span>
                     <p className="mt-3 font-medium text-ivory-50">{b.t}</p>
                     <p className="mt-1 text-xs text-mist">{b.d}</p>
-                    <p className="mt-3 flex items-center gap-1 text-xs text-gold-400 opacity-0 transition-opacity group-hover:opacity-100">Open <ArrowRight className="h-3 w-3" /></p>
+                    <p className="mt-3 flex items-center gap-1 text-xs text-accent opacity-0 transition-opacity group-hover:opacity-100">Open <ArrowRight className="h-3 w-3" /></p>
                   </GlassCard>
                 </Link>
               ) : (
@@ -161,7 +161,7 @@ export default async function MemberDashboard() {
             <Badge tone={e.kind === "MAIN_EVENT" ? "gold" : "blue"}>{e.kind === "MAIN_EVENT" ? "Major Event" : "Summit"}</Badge>
             <p className="mt-3 font-medium text-ivory-50">{e.name}</p>
             <p className="mt-1 text-xs text-mist">{e.venue}</p>
-            <p className="mt-2 text-sm text-gold-300">{ukDate(e.startsAt, true)}</p>
+            <p className="mt-2 text-sm text-accent">{ukDate(e.startsAt, true)}</p>
           </GlassCard>
         ))}
       </div>

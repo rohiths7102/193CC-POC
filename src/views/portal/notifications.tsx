@@ -36,7 +36,7 @@ export async function NotificationsView() {
               <p className="mt-1 text-xs text-mist">{ukDate(n.createdAt, true)}</p>
             </div>
             {n.href && (
-              <Link href={n.href} className="inline-flex min-h-11 items-center text-sm text-gold-300 underline underline-offset-2">Open</Link>
+              <Link href={n.href} className="inline-flex min-h-11 items-center text-sm text-accent underline underline-offset-2">Open</Link>
             )}
           </GlassCard>
         ))}

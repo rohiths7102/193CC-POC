@@ -26,7 +26,7 @@ export default async function ContentPage() {
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <GlassCard strong className="p-7">
           <div className="flex items-center gap-2.5">
-            <Newspaper className="h-5 w-5 text-gold-400" />
+            <Newspaper className="h-5 w-5 text-accent" />
             <h2 className="font-display text-xl text-ivory-50">Website article</h2>
             {latest && <Badge tone={STATUS_TONE[latest.status] ?? "grey"}>{titleCase(latest.status)}</Badge>}
           </div>
@@ -47,7 +47,7 @@ export default async function ContentPage() {
         <div className="space-y-6">
           <GlassCard className="p-7">
             <div className="flex items-center gap-2.5">
-              <Clapperboard className="h-5 w-5 text-gold-400" />
+              <Clapperboard className="h-5 w-5 text-accent" />
               <h2 className="font-display text-xl text-ivory-50">Branding video</h2>
             </div>
             {ent.has("branding_video") ? (
@@ -61,7 +61,7 @@ export default async function ContentPage() {
                           <span className="text-xs text-mist">{ukDate(v.createdAt)}</span>
                         </div>
                         <p className="mt-2 line-clamp-2 text-sm text-ivory-200">{v.brief}</p>
-                        {v.shootDate && <p className="mt-1 text-xs text-gold-300">Shoot: {ukDate(v.shootDate)}</p>}
+                        {v.shootDate && <p className="mt-1 text-xs text-accent">Shoot: {ukDate(v.shootDate)}</p>}
                       </li>
                     ))}
                   </ol>

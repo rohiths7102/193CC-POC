@@ -35,7 +35,7 @@ export default async function SalesPipeline() {
         {STAGES.map((s) => (
           <StaggerItem key={s}>
             <GlassCard className="p-4 text-center">
-              <p className="font-display text-2xl text-ivory-50">{leads.filter((l) => l.stage === s).length}</p>
+              <p className="figure text-2xl text-ivory-50">{leads.filter((l) => l.stage === s).length}</p>
               <p className="mt-1 text-[10px] uppercase tracking-widest text-mist">{s}</p>
             </GlassCard>
           </StaggerItem>

@@ -42,7 +42,7 @@ export default async function AdminOverview() {
             <Spotlight className="card-lux rounded-2xl">
               <GlassCard className="p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mist">{s.label}</p>
-                <p className={`mt-2 font-display text-3xl ${s.gold ? "text-gold-grad" : "text-ivory-50"}`}>{s.value}</p>
+                <p className={`figure mt-2 text-3xl ${s.gold ? "text-gold-grad" : "text-ivory-50"}`}>{s.value}</p>
                 <p className="mt-1 text-xs text-mist">{s.sub}</p>
               </GlassCard>
             </Spotlight>
@@ -59,8 +59,8 @@ export default async function AdminOverview() {
         ].map((q) => (
           <Link key={q.href} href={q.href}>
             <GlassCard className="group flex items-center justify-between p-5 transition-colors hover:border-line">
-              <span className="flex items-center gap-3 text-sm text-ivory-100"><span className="rounded-lg bg-gold-500/12 p-2 text-gold-400">{q.icon}</span>{q.t}</span>
-              <ArrowRight className="h-4 w-4 text-mist transition-transform group-hover:translate-x-1 group-hover:text-gold-400" />
+              <span className="flex items-center gap-3 text-sm text-ivory-100"><span className="rounded-lg bg-gold-500/12 p-2 text-accent">{q.icon}</span>{q.t}</span>
+              <ArrowRight className="h-4 w-4 text-mist transition-transform group-hover:translate-x-1 group-hover:text-accent" />
             </GlassCard>
           </Link>
         ))}

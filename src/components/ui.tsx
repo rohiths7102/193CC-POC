@@ -13,9 +13,8 @@ export function GlassCard({
 }
 
 /**
- * LSI sets section titles in Roboto Condensed at weight 100 / 40px — that
- * hairline-at-large-size is the most recognisable signature of the reference
- * design, so `font-thin` here is load-bearing, not decoration.
+ * A section's title: mono kicker, serif title, a short rule, a lead line —
+ * the same four parts the home page's chapters use.
  *
  * `align` defaults to left because the console lays these out in left-aligned
  * columns; the marketing pages pass "center" to match LSI's own centring.
@@ -28,7 +27,7 @@ export function SectionTitle({
     <div className={cn("max-w-3xl", centered && "mx-auto text-center", className)}>
       {kicker && (
         <p className={cn(
-          "mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.28em] text-gold-500",
+          "mb-4 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-accent",
           centered && "justify-center",
         )}>
           <span className="h-px w-8 bg-gold-500/40" aria-hidden />
@@ -39,7 +38,7 @@ export function SectionTitle({
           ivory-50 (near-black navy) rather than the mid ink so it has
           presence on white. Pages mark the accent phrase with `.title-accent`
           (700, red) — thin ink + bold red in one line is LSI's own hero move. */}
-      <h2 className="text-balance font-display text-[38px] font-thin leading-[1.05] tracking-[-0.01em] text-ivory-50 sm:text-[48px] lg:text-[56px]">{title}</h2>
+      <h2 className="text-balance font-headline text-4xl leading-[1.05] text-ivory-50 sm:text-5xl lg:text-6xl">{title}</h2>
       {/* Hairline that draws in under the title on reveal — a small crafted
           gesture; CSS-only via .title-rule + the section's whileInView. */}
       <span aria-hidden className={cn("title-rule mt-6 block h-px w-14 origin-left bg-gold-500/70", centered && "mx-auto origin-center")} />
@@ -48,29 +47,27 @@ export function SectionTitle({
   );
 }
 
-/* LSI's button: flat fill, 3px radius, no shadow, 13px/600 at 1.2px tracking,
-   `transition: 0.3s`. The `rounded` below resolves to 3px via the remapped
-   radius scale in tailwind.config.ts. */
+/* One button across the site (ADR-0039). Small capitals with open tracking:
+   wide tracking on mixed-case words — what was here before — reads as a
+   mistake, on capitals it reads as engraved. Flat, squared, no shadow.
+   Primary is chamber red with ivory type; secondary is a gold-edged outline. */
 const btnBase =
-  "inline-flex items-center justify-center gap-2 rounded font-semibold tracking-[1.2px] transition-all duration-300 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-sm font-medium uppercase tracking-[0.14em] transition-colors duration-[var(--duration-quick)] ease-editorial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50";
 const btnStyles = {
-  gold: "bg-gold-500 text-white hover:bg-gold-600 hover:shadow-glow",
-  ghost: "border border-line bg-ink-800 text-ivory-100 hover:border-gold-500 hover:text-gold-500",
-  dark: "bg-navy text-white hover:bg-navy-deep",
-  // Now that the brand colour IS red, a filled red destructive button would
-  // read as the primary action. Destructive stays outline-only so the two
-  // never blur together.
-  danger: "border border-gold-600/45 bg-ink-800 text-gold-600 hover:bg-gold-600 hover:text-white",
+  gold: "bg-chamber text-ivory-50 ring-1 ring-inset ring-ivory-50/10 hover:bg-accent-bright",
+  ghost: "border border-hairline bg-transparent text-ivory-100 hover:border-accent hover:text-accent",
+  dark: "border border-hairline bg-night text-ivory-50 hover:border-accent",
+  // The brand colour IS red, so a filled red destructive button would read as
+  // the primary action. Destructive stays an outline, in its own red.
+  danger: "border border-red-400/40 bg-transparent text-red-300 hover:border-red-300 hover:bg-red-500/15",
 } as const;
 // Touch-target floors (WCAG 2.5.5 / Apple HIG = 44px). Previously sm rendered
 // at 28px and md at 41px, both under the minimum on a phone; min-h-* raises
 // the hit area without changing the visual weight of the button.
 const btnSizes = {
-  sm: "min-h-11 px-4 py-1.5 text-[11px] lg:min-h-0",
-  md: "min-h-11 px-6 py-2.5 text-[13px] lg:min-h-0",
-  // LSI's own hero CTA metrics: 13px label, 36px side padding, optically
-  // top-weighted vertical padding (18px over 15px).
-  lg: "min-h-[52px] px-9 pb-[15px] pt-[18px] text-[13px]",
+  sm: "min-h-11 px-4 py-2 text-[11px] lg:min-h-9",
+  md: "min-h-11 px-6 py-2.5 text-xs",
+  lg: "min-h-13 px-9 py-4 text-xs",
 } as const;
 
 export function Button({
@@ -99,7 +96,7 @@ export function LinkButton({
 // is an invisible wash on white, so fills drop to 10% and each label takes the
 // 600/700 step of its own hue to hold contrast against it.
 const badgeTones: Record<string, string> = {
-  gold: "bg-gold-500/10 text-gold-600 border-gold-500/25",
+  gold: "bg-accent/10 text-accent border-accent/30",
   green: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
   blue: "bg-sky-500/15 text-sky-300 border-sky-400/30",
   red: "bg-red-500/15 text-red-300 border-red-400/30",
@@ -126,7 +123,7 @@ export const STATUS_TONE: Record<string, keyof typeof badgeTones> = {
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-mist">{label}</span>
+      <span className="mb-2 block font-mono text-[11px] uppercase tracking-[0.18em] text-ivory-200">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-mist">{hint}</span>}
     </label>
@@ -138,13 +135,13 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 // layout sideways mid-form. Drops to text-sm from lg: upward, so desktop
 // density is unchanged. min-h-11 gives a 44px touch target.
 export const inputCls =
-  "w-full min-h-11 rounded border border-line bg-ink-800 px-4 py-3 text-base lg:py-2.5 lg:text-sm text-ivory-100 placeholder:text-mist focus:border-gold-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500/80 transition-colors";
+  "w-full min-h-11 rounded-sm border border-hairline bg-night/50 px-4 py-3 text-base lg:py-2.5 lg:text-sm text-ivory-50 placeholder:text-ivory-300/70 transition-colors duration-[var(--duration-quick)] ease-editorial hover:border-ivory-300/60 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function Stat({ label, value, accent }: { label: string; value: ReactNode; accent?: boolean }) {
   return (
     <div className="glass rounded-2xl p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mist">{label}</p>
-      <p className={cn("mt-2 font-display text-3xl font-light", accent ? "text-gold-500" : "text-ivory-50")}>{value}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-mist">{label}</p>
+      <p className={cn("figure mt-3 text-4xl", accent ? "text-accent" : "text-ivory-50")}>{value}</p>
     </div>
   );
 }

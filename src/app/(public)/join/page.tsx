@@ -51,7 +51,7 @@ export default async function JoinIndex() {
                 </div>
                 <div className="flex shrink-0 items-center gap-5">
                   <p className="font-headline text-3xl text-gold-grad">{gbp(p.priceMinor)}</p>
-                  <ArrowRight className="h-5 w-5 text-gold-500" />
+                  <ArrowRight className="h-5 w-5 text-accent" />
                 </div>
               </GlassCard>
             </Link>

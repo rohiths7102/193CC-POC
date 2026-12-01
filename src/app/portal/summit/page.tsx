@@ -32,7 +32,7 @@ export default async function SummitPage() {
           <Image src="/images/193cc-launch-sportto-reveal.jpg" alt="A member brand unveiled at the House of Lords" fill sizes="(min-width: 1024px) 70vw, 100vw" className="-z-20 object-cover" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-night/95 via-night/80 to-night/20" />
           <div className="max-w-md px-7 py-12 sm:px-10">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-400">Enterprise · Temporary benefit</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Enterprise · Temporary benefit</p>
             <h2 className="mt-3 font-headline text-3xl text-ivory-50">Pitch, launch or be recognised at the House of Lords.</h2>
             <p className="mt-3 text-sm leading-6 text-ivory-200">
               Summit slots come with Enterprise and Temporary memberships. Upgrade to apply with an intent letter.
@@ -50,7 +50,7 @@ export default async function SummitPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-3">
-                  <Landmark className="h-5 w-5 text-gold-400" />
+                  <Landmark className="h-5 w-5 text-accent" />
                   <h2 className="font-display text-xl text-ivory-50">{s.event.name}</h2>
                   <Badge tone={STATUS_TONE[a.status] ?? "grey"}>{titleCase(a.status)}</Badge>
                 </div>
@@ -58,7 +58,7 @@ export default async function SummitPage() {
                   {titleCase(a.category.kind)} category · event {ukDate(s.event.startsAt)} · {s.event.venue}
                 </p>
               </div>
-              <div className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm ${deadlinePassed ? "border-red-400/30 text-red-300" : "border-line text-gold-300"}`}>
+              <div className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm ${deadlinePassed ? "border-red-400/30 text-red-300" : "border-line text-accent"}`}>
                 <Clock className="h-4 w-4" />
                 {deadlinePassed ? "Submissions closed" : <>Deadline {ukDate(s.deadlineAt, true)}</>}
               </div>

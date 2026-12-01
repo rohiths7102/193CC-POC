@@ -33,11 +33,11 @@ export default async function SettingsPage() {
           // a grid item will not shrink below its content — on a phone the
           // card pushed the whole page 41px wider than the screen.
           <GlassCard key={s.key} className="min-w-0 p-6">
-            <p className="break-all font-mono text-sm text-gold-300">{s.key}</p>
+            <p className="break-all font-mono text-sm text-accent">{s.key}</p>
             <p className="mt-1 text-xs text-mist">{DESCRIPTIONS[s.key] ?? ""}</p>
             <form action={saveSettingAction} className="mt-4 flex min-w-0 gap-2">
               <input type="hidden" name="key" value={s.key} />
-              <input name="value" defaultValue={JSON.stringify(s.value).replace(/^"|"$/g, "")} className={`${inputCls} min-w-0 flex-1`} />
+              <input name="value" aria-label={`Value for ${s.key}`} defaultValue={JSON.stringify(s.value).replace(/^"|"$/g, "")} className={`${inputCls} min-w-0 flex-1`} />
               <Button size="sm" variant="ghost">Save</Button>
             </form>
           </GlassCard>
@@ -62,7 +62,7 @@ export default async function SettingsPage() {
         {rules.map((r) => (
           <GlassCard key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
             <span className="text-ivory-50">{r.name}</span>
-            <span className="text-mist">unlocks <code className="text-gold-300">{r.benefitKey}</code> at <strong className="text-gold-300">£{(r.thresholdMinor / 100).toLocaleString("en-GB")}</strong> · {(r.qualifyingProductIds as string[]).length || "all"} qualifying product(s) · {r.active ? "active" : "inactive"}</span>
+            <span className="text-mist">unlocks <code className="text-accent">{r.benefitKey}</code> at <strong className="text-accent">£{(r.thresholdMinor / 100).toLocaleString("en-GB")}</strong> · {(r.qualifyingProductIds as string[]).length || "all"} qualifying product(s) · {r.active ? "active" : "inactive"}</span>
           </GlassCard>
         ))}
       </div>

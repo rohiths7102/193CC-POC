@@ -27,7 +27,7 @@ export default async function MentoringPage() {
     <PageFx>
       <h1 className="font-headline text-4xl text-ivory-50 md:text-5xl">Mentoring</h1>
       <p className="mt-1.5 text-sm text-mist">
-        Your allowance: <strong className="text-gold-300">{ent.mentoringHours} hrs/month</strong>
+        Your allowance: <strong className="text-accent">{ent.mentoringHours} hrs/month</strong>
         {ent.mentorKinds.length > 0 && <> ({ent.mentorKinds.join(", ")})</>} ·
         used this month: <strong className="text-ivory-100">{(usedMin / 60).toFixed(1)} hrs</strong> · unused hours expire monthly.
       </p>

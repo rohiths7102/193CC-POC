@@ -16,6 +16,36 @@ For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
 
+## 2026-12-01 — Visual redesign: one type system, gold text, one button (ADR-0039)
+
+The editorial look approved on the home page now runs through the sign-up
+funnel and the whole portal. Made at the source — tokens and
+`src/components/ui.tsx` — plus one codemod.
+
+- **Type:** `font-display` and `font-sans` now resolve to Instrument Serif and
+  Geist. Roboto and Roboto Condensed are no longer loaded (five families → three).
+- **Colour:** every `text-gold-*` (red type on maroon) became `text-accent`
+  (gold) — 47 files. Focus rings are gold.
+- **Buttons:** small capitals with open tracking, squared, flat; four
+  hand-rolled gradient pills (dark text on red) replaced with the same style.
+- **Fields:** visible hairline border, night ground, mono labels.
+- **Figures** use the new `figure` utility (sans, equal-width digits): in the
+  serif, "101 members" read as "lOl" and "1 / 2 hrs" as "l / 2 hrs".
+- Admin → Settings inputs are labelled (8 unlabelled inputs → 0; the only
+  failures an axe scan of 21 funnel and portal pages found, before or after).
+
+**Measured.** axe on 21 pages × desktop + phone: 16 failing elements → 0.
+Lighthouse mobile, same machine, before → after: `/join` 70 → 71 (5 runs),
+`/` 61 → 70 (3 runs) — no regression. All 135 browser checks and
+`yarn test:integrity` still pass.
+
+**Pitfall recorded:** the container was replaced mid-session and the new one
+scored ~15 points lower on the *unchanged* build. A before/after is only valid
+on one machine — rebuild the "before" and measure both ([[pitfalls]]).
+
+Not done: a designer's review, a real phone, Safari. The `gold-*` token names
+still mean red.
+
 ## 2026-12-01 — Accessibility, navigation, responsiveness and load (measured)
 
 Measured with `yarn qa:lh` / `yarn qa:axe` on a local production build

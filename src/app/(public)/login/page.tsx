@@ -37,13 +37,13 @@ export default function LoginPage() {
             {/* Reads ?next= on the client, so the page itself stays static. */}
             <Suspense><LoginForm /></Suspense>
             <p className="mt-4 text-center text-xs text-mist">
-              <Link href="/forgot-password" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">
+              <Link href="/forgot-password" className="text-accent underline decoration-gold-500/40 underline-offset-2 hover:text-accent">
                 Forgot your password?
               </Link>
             </p>
             <p className="mt-4 border-t hairline pt-4 text-center text-xs text-mist">
               Not a member yet?{" "}
-              <Link href="/join" className="text-gold-300 underline decoration-gold-500/40 underline-offset-2 hover:text-gold-200">
+              <Link href="/join" className="text-accent underline decoration-gold-500/40 underline-offset-2 hover:text-accent">
                 Become a member
               </Link>
             </p>
@@ -54,7 +54,7 @@ export default function LoginPage() {
           host they stay hidden so a public URL doesn't hand out admin access. */}
       {getServerEnv().SHOW_DEMO_LOGINS === "true" && (
         <p className="relative z-10 mt-6 text-center text-xs leading-5 text-mist">
-          Demo logins · password <code className="text-gold-300">Demo123!</code><br />
+          Demo logins · password <code className="text-accent">Demo123!</code><br />
           admin@platform.demo · sales@platform.demo · mentor@platform.demo<br />
           investor@platform.demo · consultant@platform.demo · alice@member.demo · bruno@acme.demo
         </p>

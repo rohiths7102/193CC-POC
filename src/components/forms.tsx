@@ -208,7 +208,7 @@ export function EmailCodeForm({ membershipId }: { membershipId: string }) {
       </form>
       <form action={resendAction}>
         <input type="hidden" name="membershipId" value={membershipId} />
-        <button type="submit" className="inline-flex min-h-11 items-center text-xs text-gold-300 underline underline-offset-2 hover:text-gold-200">
+        <button type="submit" className="inline-flex min-h-11 items-center text-xs text-accent underline underline-offset-2 hover:text-accent">
           Didn’t get it? Send a new code
         </button>
         {/* Region must exist before the text arrives, or the change is never
@@ -285,7 +285,7 @@ export function EnrolForm({ productCode, summitCategories, org = false }: {
           <LiveCompanyCheck number={orgNumber} name={orgName} applicant={applicantName} />
           <Field label="Organisation documents" hint="Certificate of incorporation, letterhead, or similar — PDF or image, up to 10 MB each.">
             <input name="orgDocs" type="file" multiple required accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-              className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300 hover:file:bg-gold-500/30" />
+              className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent hover:file:bg-gold-500/30" />
           </Field>
         </>
       ) : (
@@ -311,7 +311,7 @@ export function VerifyOrgForm({ membershipId }: { membershipId: string }) {
         <input name="reason" className={`${inputCls} sm:min-w-64`} placeholder="e.g. document illegible / name mismatch" />
       </Field>
       <button type="submit" name="decision" value="approve"
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-5 text-sm font-medium text-ink-950 hover:shadow-glow">
+        className="inline-flex min-h-11 items-center justify-center px-5 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         Approve & activate
       </button>
       <button type="submit" name="decision" value="reject"
@@ -340,11 +340,11 @@ export function ProfileForm({ profile }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={profile.hasLogo ? "Replace company logo" : "Company logo"} hint="Square PNG/JPG works best.">
           <input name="logo" type="file" accept="image/*"
-            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-gold-300" />
+            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-accent" />
         </Field>
         <Field label={profile.hasPhoto ? "Replace profile picture" : "Profile picture"}>
           <input name="photo" type="file" accept="image/*"
-            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-gold-300" />
+            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-accent" />
         </Field>
       </div>
       <label className="flex items-start gap-3 rounded-xl border border-line bg-ink-800/50 px-4 py-3 text-sm text-ivory-200">
@@ -420,12 +420,12 @@ function SimulatedPayForms({ membershipId, priceMinor, allowsDirectDebit }: { me
           not exist and AT announced "tab 1 of 2" against nothing. */}
       <div role="group" aria-label="Payment method" className="mb-6 flex flex-wrap gap-2">
         <button type="button" onClick={() => setTab("card")}
-          aria-pressed={tab === "card"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "card" ? "bg-gold-500/20 text-gold-300 border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
+          aria-pressed={tab === "card"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "card" ? "bg-gold-500/20 text-accent border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
           Pay by card
         </button>
         {allowsDirectDebit && (
           <button type="button" onClick={() => setTab("dd")}
-            aria-pressed={tab === "dd"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "dd" ? "bg-gold-500/20 text-gold-300 border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
+            aria-pressed={tab === "dd"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "dd" ? "bg-gold-500/20 text-accent border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
             Direct Debit instalments
           </button>
         )}
@@ -498,7 +498,7 @@ export function IntentUploadForm({ applicationId }: { applicationId: string }) {
     <form action={action} className="space-y-3">
       <input type="hidden" name="applicationId" value={applicationId} />
       <input name="intentLetter" type="file" accept=".pdf,.doc,.docx"
-        className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300 hover:file:bg-gold-500/30" />
+        className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent hover:file:bg-gold-500/30" />
       <FormError error={state?.error} />
       <Submit size="sm">Upload intent letter</Submit>
     </form>
@@ -548,13 +548,13 @@ export function ArticleEditor({ article, maxWords }: {
       </div>
       <Field label="Images (up to 2, HD)" hint="JPEG or PNG.">
         <input name="images" type="file" accept="image/*" multiple disabled={locked}
-          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300" />
+          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent" />
       </Field>
       <FormError error={state?.error} />
       {!locked && (
         <div className="flex flex-wrap gap-3">
           <button type="submit" name="submit" value="false" className="inline-flex min-h-11 items-center rounded-full border border-line px-6 text-sm text-ivory-100 hover:bg-gold-500/10">Save draft</button>
-          <button type="submit" name="submit" value="true" disabled={over} className="inline-flex min-h-11 items-center rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-6 text-sm font-medium text-ink-950 hover:shadow-glow disabled:opacity-50">Submit for review</button>
+          <button type="submit" name="submit" value="true" disabled={over} className="inline-flex min-h-11 items-center px-6 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">Submit for review</button>
         </div>
       )}
     </form>
@@ -583,7 +583,7 @@ export function PitchForm({ pitch }: { pitch?: { id: string; title: string; summ
       <Field label="Summary for investors"><textarea name="summary" rows={4} defaultValue={pitch?.summary} required className={inputCls} placeholder="Traction, market, raise…" /></Field>
       <Field label="Pitch materials (deck, one-pager)" hint="PDF preferred; visible to investors only with your consent.">
         <input name="materials" type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" multiple
-          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300" />
+          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent" />
       </Field>
       <label className="flex items-start gap-3 rounded-xl border border-line bg-ink-800/50 px-4 py-3 text-sm text-ivory-200">
         <input type="checkbox" name="consent" defaultChecked={pitch?.visibilityConsent} className="mt-0.5 h-4 w-4 accent-[#EF463B]" />
@@ -778,7 +778,7 @@ export function InviteStaffForm() {
         <p role="status" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm leading-6 text-ivory-100">
           Account created for {state.email}. They have been emailed a link to choose a password. If email is not
           being delivered yet, send them this link yourself — it works once, for 72 hours:{" "}
-          <code className="break-all font-mono text-xs text-gold-300">{state.link}</code>
+          <code className="break-all font-mono text-xs text-accent">{state.link}</code>
         </p>
       )}
       <Submit size="sm">Invite</Submit>

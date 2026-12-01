@@ -76,7 +76,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
                   <Avatar name={member.company ?? member.name} className="h-24 w-24 text-2xl" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-accent">
                     Member of the 193 Countries Consortium
                   </p>
                   <h1 className="mt-1.5 font-display text-4xl text-ivory-50">{member.company ?? member.name}</h1>
@@ -103,7 +103,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
               <div className={`mt-8 grid gap-4 ${awardApp ? "sm:grid-cols-2" : ""}`}>
                 {awardApp && (
                   <div className="rounded-2xl border hairline bg-ink-800/40 p-5">
-                    <div className="flex items-center gap-2 text-gold-400"><Award className="h-4 w-4" />
+                    <div className="flex items-center gap-2 text-accent"><Award className="h-4 w-4" />
                       <p className="text-xs font-semibold uppercase tracking-widest">UK Investors Summit</p>
                     </div>
                     <p className="mt-2 text-sm leading-6 text-ivory-200">
@@ -113,7 +113,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
                   </div>
                 )}
                 <div className="rounded-2xl border hairline bg-ink-800/40 p-5">
-                  <div className="flex items-center gap-2 text-gold-400"><Landmark className="h-4 w-4" />
+                  <div className="flex items-center gap-2 text-accent"><Landmark className="h-4 w-4" />
                     <p className="text-xs font-semibold uppercase tracking-widest">The Consortium</p>
                   </div>
                   <p className="mt-2 text-sm leading-6 text-ivory-200">
@@ -125,7 +125,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ slug
 
               {article && (
                 <div className="mt-6 rounded-2xl border hairline bg-ink-800/40 p-5">
-                  <div className="flex items-center gap-2 text-gold-400"><Newspaper className="h-4 w-4" />
+                  <div className="flex items-center gap-2 text-accent"><Newspaper className="h-4 w-4" />
                     <p className="text-xs font-semibold uppercase tracking-widest">Featured story</p>
                   </div>
                   <h2 className="mt-2 font-display text-xl text-ivory-50">{article.title}</h2>

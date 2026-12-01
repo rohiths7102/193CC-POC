@@ -19,7 +19,7 @@ function Kpi({ label, value, now, before }: { label: string; value: string; now:
   return (
     <GlassCard className="p-5">
       <p className="text-xs uppercase tracking-widest text-mist">{label}</p>
-      <p className="mt-2 font-display text-3xl text-ivory-50">{value}</p>
+      <p className="figure mt-2 text-3xl text-ivory-50">{value}</p>
       <p className="mt-1"><Change now={now} before={before} /></p>
     </GlassCard>
   );
@@ -37,7 +37,7 @@ function DayColumns({ title, points, format }: { title: string; points: { day: s
         <h3 className="font-display text-lg text-ivory-50">{title}</h3>
         <p className="text-sm text-mist">{format(total)} in total</p>
       </div>
-      <svg viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label={`${title}: ${format(total)} over ${points.length} days`} className="mt-4 h-32 w-full text-gold-400">
+      <svg viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label={`${title}: ${format(total)} over ${points.length} days`} className="mt-4 h-32 w-full text-accent">
         {points.map((p, i) => (
           <rect key={p.day} x={i * w + w * 0.15} width={w * 0.7} y={32 - Math.max(p.value ? 0.6 : 0, (p.value / max) * 30)} height={Math.max(p.value ? 0.6 : 0, (p.value / max) * 30)} fill="currentColor">
             <title>{`${ukDate(p.day)}: ${format(p.value)}`}</title>

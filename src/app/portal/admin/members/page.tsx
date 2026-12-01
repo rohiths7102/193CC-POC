@@ -87,7 +87,7 @@ export default async function AdminMembers({ searchParams }: {
                 </Td>
                 <Td>{active.length ? active.map((m) => m.product.name.replace("Enterprise ", "Ent. ")).join(", ") : <span className="text-mist">—</span>}</Td>
                 <Td><Badge tone={STATUS_TONE[u.status] ?? "grey"}>{u.status}</Badge></Td>
-                <Td className="text-gold-300">{gbp(balance)}</Td>
+                <Td className="text-accent">{gbp(balance)}</Td>
                 <Td>{unlocked ? <Badge tone="green">Unlocked</Badge> : <span className="text-mist">Locked</span>}</Td>
                 <Td className="text-xs text-mist">{ukDate(u.createdAt)}</Td>
               </tr>

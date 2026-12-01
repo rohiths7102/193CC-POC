@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   approve_publish_content:  ["ADMIN"],
   view_credit_wallet:       ["MEMBER", "ADMIN", "SALES_REP"],
   configure_system:         ["ADMIN"],
+  manage_gallery:           ["ADMIN"],
   export_reports_audit:     ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 

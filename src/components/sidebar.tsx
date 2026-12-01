@@ -8,7 +8,7 @@ import {
   LayoutDashboard, BadgeCheck, CalendarClock, Landmark, PenSquare, Handshake,
   Users, Wallet, Ticket, ClipboardCheck, BarChart3, ScrollText, Mail, Settings,
   Briefcase, UserPlus, GraduationCap, Eye, LogOut, Menu, X, Newspaper,
-  Globe, ShieldCheck, Search, CornerDownLeft, Bot,
+  Globe, ShieldCheck, Search, CornerDownLeft, Bot, Activity, Images, Bell,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, DemoTag } from "@/components/ui";
@@ -18,6 +18,9 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard className="h-4 w-4" />,
+  activity: <Activity className="h-4 w-4" />,
+  gallery: <Images className="h-4 w-4" />,
+  notifications: <Bell className="h-4 w-4" />,
   membership: <BadgeCheck className="h-4 w-4" />,
   mentoring: <CalendarClock className="h-4 w-4" />,
   summit: <Landmark className="h-4 w-4" />,
@@ -42,7 +45,8 @@ const ICONS: Record<string, React.ReactNode> = {
   verification: <ShieldCheck className="h-4 w-4" />,
 };
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+/** `badge` is a count shown beside the label — unread notifications. */
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
 /** ⌘K command palette — instant keyboard navigation across the console.
  *  The signature move of premium dashboards (Linear, Vercel, Stripe). */
@@ -97,7 +101,7 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
             }}
           >
             <div className="flex items-center gap-3 border-b hairline px-5 py-4">
-              <Search className="h-4 w-4 shrink-0 text-gold-400" />
+              <Search className="h-4 w-4 shrink-0 text-accent" />
               <input
                 ref={inputRef}
                 value={q}
@@ -130,7 +134,7 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
                       i === sel ? "bg-gold-500/12 text-ivory-50 ring-1 ring-line" : "text-mist"
                     )}
                   >
-                    <span className={cn(i === sel ? "text-gold-400" : "text-mist")}>{ICONS[item.icon]}</span>
+                    <span className={cn(i === sel ? "text-accent" : "text-mist")}>{ICONS[item.icon]}</span>
                     <span className="flex-1">{item.label}</span>
                     {i === sel && <CornerDownLeft className="h-3.5 w-3.5 text-gold-500/70" />}
                   </button>
@@ -151,8 +155,8 @@ function CommandPalette({ nav, open, onClose }: { nav: NavItem[]; open: boolean;
 }
 
 export function PortalShell({
-  nav, user, roleLabel, children,
-}: { nav: NavItem[]; user: { name: string; email: string }; roleLabel: string; children: React.ReactNode }) {
+  nav, user, roleLabel, notice, children,
+}: { nav: NavItem[]; user: { name: string; email: string }; roleLabel: string; notice?: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -232,8 +236,14 @@ export function PortalShell({
               <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-gold-500/12 ring-1 ring-line"
                 transition={{ type: "spring", stiffness: 380, damping: 32 }} />
             )}
-            <span className={cn("relative z-10", active && "text-gold-400")}>{ICONS[item.icon]}</span>
+            <span className={cn("relative z-10", active && "text-accent")}>{ICONS[item.icon]}</span>
             <span className="relative z-10">{item.label}</span>
+            {item.badge ? (
+              <span className="relative z-10 ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-gold-500/25 px-2 py-0.5 text-xs font-medium text-ivory-50">
+                {item.badge > 99 ? "99+" : item.badge}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -307,9 +317,9 @@ export function PortalShell({
       )}
 
       {/* Content */}
-      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-5 pb-16 pt-20 md:px-10 lg:pt-8">
+      <main id="main" className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-5 pb-16 pt-20 md:px-10 lg:pt-8">
         <div className="mb-6 hidden items-center justify-end gap-3 lg:flex">
-          <DemoTag>Demo environment — payments & signatures simulated</DemoTag>
+          {notice && <DemoTag>{notice}</DemoTag>}
         </div>
         {/* Out-then-in route transition for the console content — the same
             measured RouteFade the public pages use. The sidebar sits outside

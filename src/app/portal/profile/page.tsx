@@ -49,7 +49,7 @@ export default async function MyProfile() {
         </div>
         {link && me.profilePublic && (
           <Link href={link} target="_blank"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 py-2 text-sm text-gold-300 hover:bg-gold-500/10 lg:min-h-0">
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 py-2 text-sm text-accent hover:bg-gold-500/10 lg:min-h-0">
             <ExternalLink className="h-4 w-4" /> View my public page
           </Link>
         )}
@@ -58,7 +58,7 @@ export default async function MyProfile() {
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <GlassCard strong className="p-7">
           <div className="mb-5 flex items-center gap-2.5">
-            <Globe className="h-5 w-5 text-gold-400" />
+            <Globe className="h-5 w-5 text-accent" />
             <h2 className="font-display text-xl text-ivory-50">Profile details</h2>
             {me.profilePublic
               ? <Badge tone="green">Public</Badge>
@@ -70,7 +70,7 @@ export default async function MyProfile() {
           }} />
           {link && (
             <p className="mt-4 rounded-xl border hairline bg-ink-800/40 px-4 py-3 text-xs text-mist">
-              Your link: <span className="font-mono text-gold-300">{`${appUrl()}${link}`}</span>
+              Your link: <span className="font-mono text-accent">{`${appUrl()}${link}`}</span>
               {!me.profilePublic && <> — currently hidden; tick “Make my profile public” to go live.</>}
             </p>
           )}
@@ -85,7 +85,7 @@ export default async function MyProfile() {
         )}
         <GlassCard className="h-fit p-7">
           <div className="flex items-center gap-2.5">
-            <Award className="h-5 w-5 text-gold-400" />
+            <Award className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg text-ivory-50">Award status</h2>
           </div>
           {awardApp ? (

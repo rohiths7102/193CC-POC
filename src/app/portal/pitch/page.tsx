@@ -32,7 +32,7 @@ export default async function PitchPage() {
         <div className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
           <GlassCard strong className="p-7">
             <div className="flex items-center gap-2.5">
-              <Handshake className="h-5 w-5 text-gold-400" />
+              <Handshake className="h-5 w-5 text-accent" />
               <h2 className="font-display text-xl text-ivory-50">Your opportunity</h2>
               {latest && (
                 latest.visibilityConsent

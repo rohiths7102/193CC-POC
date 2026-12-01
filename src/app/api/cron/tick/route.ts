@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runTick } from "@/server/tick";
+import { getServerEnv } from "@/env";
 
 export const dynamic = "force-dynamic";
 // Pro plan: the Companies House sweep can make up to 100 outbound calls.
@@ -21,7 +22,7 @@ export const maxDuration = 300;
  * open to the internet.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
+  const secret = getServerEnv().CRON_SECRET;
   if (!secret) {
     return NextResponse.json(
       { error: "CRON_SECRET is not configured; refusing to run." },

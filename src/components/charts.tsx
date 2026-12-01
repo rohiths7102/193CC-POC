@@ -13,7 +13,7 @@ export function Bars({ data, prefix = "", suffix = "" }: { data: { label: string
         <div key={d.label}>
           <div className="mb-1.5 flex items-baseline justify-between text-sm">
             <span className="text-ivory-200">{d.label}</span>
-            <span className="font-medium text-gold-300">{prefix}{d.value.toLocaleString("en-GB")}{suffix}</span>
+            <span className="font-medium text-accent">{prefix}{d.value.toLocaleString("en-GB")}{suffix}</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-ink-700">
             <motion.div

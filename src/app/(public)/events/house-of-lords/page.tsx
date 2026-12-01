@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { GuideShell, GuideSection, Callout, FaqBlock, GuideCta, CheckItem } from "@/components/editorial";
 
-export const dynamic = "force-dynamic";
+// Served from cache and rebuilt at most every 5 minutes; staff changes to
+// the next event refresh it at once (revalidatePublic in src/server/actions/staff.ts).
+export const revalidate = 300;
 
 export const metadata = {
   title: "Attending a Business Event at the House of Lords — What to Expect",
@@ -51,10 +53,10 @@ export default async function HouseOfLordsGuide() {
       </Callout>
 
       {nextEvent && (
-        <Reveal>
+        <Reveal immediate>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-gold-500/8 px-6 py-5">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500">Next consortium event</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-accent">Next consortium event</p>
               <p className="mt-1 font-display text-lg text-ivory-50">{nextEvent.name}</p>
             </div>
             <Badge tone="gold">{ukDate(nextEvent.startsAt)}</Badge>

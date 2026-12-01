@@ -44,7 +44,7 @@ export const LegalDocument = ({
       <p className="mt-6">{intro}</p>
     </header>
 
-    <main className="mx-auto w-full max-w-[48rem] px-4 pb-24 md:px-6 xl:px-8">
+    <main id="main" className="mx-auto w-full max-w-[48rem] px-4 pb-24 md:px-6 xl:px-8">
       {sections.map((section) => (
         <section key={section.heading} className="mt-10">
           <h2 className="text-2xl font-medium leading-display">

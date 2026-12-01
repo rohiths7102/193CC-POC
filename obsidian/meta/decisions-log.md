@@ -1,6 +1,6 @@
 ---
 tags: [meta, decision]
-updated: 2026-10-07
+updated: 2026-12-01
 ---
 
 # Decisions Log (ADRs)
@@ -16,6 +16,200 @@ fine; write a new ADR that says so rather than editing the old one.
 Template: [[templates/adr-note]].
 
 ---
+
+## ADR-0039 — One type system and one accent for every page
+
+**Status:** Accepted · 2026-12-01 · completes the visual half of ADR-0029/0030 · note: [[design-system]]
+
+**Decision.** The ported pages take the home page's language rather than keep
+their own: Instrument Serif for titles, Geist for text, JetBrains Mono for
+labels; gold for emphasised type, red only for surfaces; one button. Done by
+re-pointing the ported token names (`font-display`, `font-sans`) and the
+shared components, not by rewriting each page.
+
+**Why.** The site had two looks: an editorial home page and a funnel and
+portal in a condensed sans with red type and mixed button styles. Someone
+moving from the home page to *Join* changed brands mid-journey. Re-pointing
+the tokens changes ~130 call sites consistently in one place and removes two
+font families from every page.
+
+**Rejected.** Converting page by page (weeks, and inconsistent meanwhile). A
+new palette or typeface (the client approved this one). Serif numerals for
+data (the "1" is ambiguous).
+
+**Consequences.** `font-display` and `font-headline` are now the same face;
+new code uses `font-headline`. Titles cannot be bold. Numbers people act on
+use `figure`. Any new text colour for emphasis is `text-accent`.
+
+## ADR-0038 — Analytics are first-party and cookieless; notifications mirror email
+
+**Status:** Accepted · 2026-12-01 · note: [[activity-notifications]]
+
+**Decision.** Website visits are counted by this site itself: a beacon posts
+the path, and a visitor is a hash that changes every day and is never stored
+with an address. No analytics vendor, no cookie. The admin Activity page is
+built only from records the platform already holds. In-portal notifications
+are written at the same points that send email.
+
+**Why.** A third-party analytics script would need a consent banner under
+PECR before it could count anyone, would add weight to every public page, and
+would send visitors' data to another company. Counting without storing
+anything on the device needs no consent and costs one small request. Tying
+notifications to the email call sites means the two can never disagree about
+what happened.
+
+**Rejected.** Google Analytics (consent, weight, third party). A separate
+events table duplicating the audit log (two sources for the same fact).
+
+**Consequences.** No cross-day or cross-device visitor identity, by design —
+"returning visitors" cannot be reported. Country is only known on Vercel. New
+audit actions need a phrase in `WORDS` to read well in the feed.
+
+## ADR-0037 — Uploads live behind one storage module; gallery photos are resized before upload, videos are links
+
+**Status:** Accepted · 2026-12-01 · notes: [[file-storage]], [[gallery]]
+
+**Decision.** `src/server/storage.ts` stores uploads in Vercel Blob when a
+token is configured and on disk otherwise, records every file in `StoredFile`,
+and is the only module that knows which. Files are served only through this
+app's routes, which decide who may read them. Gallery photos are resized in
+the browser to 2400 px JPEG before upload; gallery videos are YouTube or Vimeo
+links, embedded on demand.
+
+**Why.** On Vercel the local disk does not persist, so every upload was being
+lost. Blob is the store the host provides with no extra account. Serving
+through our own routes keeps one place for access rules (an unpublished
+photo, a company document) whatever holds the bytes. Resizing in the browser
+keeps uploads inside the host's ~4.5 MB request limit and stops multi-megabyte
+originals being served. Hosting video means transcoding, adaptive streaming
+and a large bill; the client's films are already on video platforms.
+
+**Rejected.** S3/R2 with pre-signed uploads (another account and CORS setup,
+for no benefit at this size). Public blob URLs in pages (the access rule
+would live in a URL). Uploading originals and resizing on the server (hits
+the request limit first).
+
+**Consequences.** `@vercel/blob` is a dependency. A new upload kind needs an
+entry in `UPLOAD_KINDS` and a case in `canReadFile`. Document uploads are
+still limited by the host's request size. The Blob path must be checked on the
+live host — it has only been type-checked here.
+
+## ADR-0036 — Demo accounts are defined by their address, blocked in production, and removed from the admin
+
+**Status:** Accepted · 2026-11-30 · runbook: [[go-live]]
+
+**Decision.** A demo account is any account whose email ends in `.demo`. On a
+production build they cannot authenticate unless `SHOW_DEMO_LOGINS=true`. The
+first real administrator is created through a token-protected endpoint that
+closes itself; demo data is then removed by that administrator from the admin,
+in one transaction that suspends the append-only triggers for its own duration.
+
+**Why.** The production database was seeded with accounts whose password is in
+the repository, and the seed was the only way any staff account could exist.
+Blocking in code protects the site from the moment of deploy, without waiting
+for someone to run a clean-up. Doing the clean-up from the admin needs no
+database access or terminal, is audited, and shows what it will touch first.
+
+**Rejected.** Deleting on deploy (a destructive step nobody chose to run). A
+"demo" flag column (the address already identifies them, and a flag could be
+missing on rows created before it). Leaving the triggers on and soft-deleting
+(demo "payments" would stay in every revenue total).
+
+**Consequences.** No real person can ever use a `.demo` address. Staff are
+invited from Admin → Settings and choose their own passwords. `BOOTSTRAP_TOKEN`
+must be removed after first use.
+
+## ADR-0035 — Card payments are Stripe Checkout; "paid" is what Stripe says
+
+**Status:** Accepted · 2026-11-30 · full note: [[payments-stripe]]
+
+**Decision.** Memberships are paid on Stripe's hosted Checkout page. This
+server creates a session for the fee frozen on the membership and redirects.
+A payment counts only when Stripe reports it: through the signed webhook, or
+through a direct lookup of the session when the member returns. Both call one
+function (`settleGatewayPayment`) under the membership lock.
+
+**Why.** Hosted Checkout keeps card data off this server entirely (the
+smallest PCI scope), is built for phones, and brings Apple Pay / Google Pay
+and 3-D Secure with no extra work. Settling from two independent signals means
+a late or misconfigured webhook cannot leave a paying member inactive, and a
+member who closes the tab is still activated.
+
+**Rejected.** Card fields on our own page (Stripe Elements): more control over
+the look, but more to build and secure, for no benefit to this flow. Trusting
+the success redirect: anyone can type that URL.
+
+**Consequences.** Stripe's SDK is a dependency. Simulated card and Direct
+Debit are unreachable once the key is set, so instalments are unavailable
+online until a real mandate flow is built. Refunds are made in Stripe and
+recorded by hand. A duplicate payment is kept in the ledger, excluded from the
+wallet, and flagged for refund.
+
+## ADR-0034 — State changes are locked transactions; sessions and limits live in Postgres
+
+**Status:** Accepted · 2026-11-30 · full note: [[integrity]]
+
+**Decision.**
+1. Anything that moves money or a membership's state runs in `atomic()`
+   (`src/server/tx.ts`): take the row lock, check state under it, write ledger
+   + status + audit through the transaction, and push email / network calls to
+   run after commit.
+2. The database carries its own guarantees, created by migration: append-only
+   triggers on the ledger and audit log, a unique key per instalment, the price
+   frozen on the membership.
+3. Sign-in state is a `Session` row the cookie points at; rate limits are rows
+   in `RateLimit`; the scheduler's mutual exclusion is a `JobLease` row.
+
+**Why.** The ported code checked a status, then wrote, in separate statements —
+two requests could both pass the check. In-memory limiters and a stateless
+7-day cookie do nothing across serverless instances and cannot be revoked.
+Everything is kept in Postgres rather than adding Redis: the volumes are small,
+it is one fewer service to run and secure, and it is transactional with the
+data it protects.
+
+**Rejected.** A `PAYMENT_PROCESSING` status as the claim (a crashed request
+strands the row; a row lock releases itself). A partial unique index for "one
+live unlock per benefit" (Prisma's diff would try to drop it on the next
+migration; the user lock gives the same guarantee). Advisory locks for the
+scheduler (they pin a pooled connection for the whole run).
+
+**Consequences.** New state-changing code follows the pattern in [[integrity]]
+and adds a case to `scripts/integrity-check.ts`. A real payment gateway's
+webhook handler keeps the shape of `mockCardPayment`. One extra indexed read
+per authenticated request (the session row, which also returns the user).
+Deploying this signs every user out once.
+
+## ADR-0033 — A membership id is an address, not a credential
+
+**Status:** Accepted · 2026-11-30
+
+**Decision.** Nothing in the enrolment flow is authorised by knowing an id or an
+email address. Three rules:
+
+1. **Sessions.** The public join action issues a session only for an account it
+   created in that request. An email that already has an account must already be
+   signed in as it. A non-member account is never reused by `startEnrolment`.
+2. **Enrolment steps.** Every page and action under `/verify-email`, `/sign`,
+   `/pay`, `/status` goes through `src/server/enrolment-access.ts`: the applicant,
+   the staff member recorded as `salesRepId` (phone enrolments), or an admin.
+   Pages use `requireEnrolmentAccess` (signed-out → `/login?next=`, no claim →
+   404); actions use `enrolmentAccess` and return the same "not found" error.
+3. **Files.** An upload's key prefix is its kind (`UPLOAD_KINDS` in
+   `src/server/storage.ts`); `src/server/file-access.ts` authorises a read by the
+   record that points at the key. A key no record points at is readable by nobody.
+
+**Why.** The ported platform treated the membership id in the URL as proof of
+identity and reused accounts by email, which let a stranger take over any
+account (including admin), sign another person's contract, and read any upload
+once signed in.
+
+**Consequences.** The join form now tells a visitor that an email is already
+registered (an account-existence signal — accepted, because the alternative
+strands returning members; revisit with emailed sign-in links). An applicant
+whose 7-day session has expired signs in to continue. Adding a new upload
+kind means adding it to `UPLOAD_KINDS` **and** a case in `canReadFile` — the
+`switch` is exhaustive, so the type-checker enforces it. New enrolment-step
+routes must call the access helper and be added to `RETURN_RE`.
 
 ## ADR-0032 — "Ask 193 CC": retrieval-augmented assistant
 

@@ -2,11 +2,13 @@
 
 import { useActionState, useState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, AlertTriangle, XCircle, Loader2 } from "lucide-react";
 import { Button, Field, inputCls, DemoTag } from "@/components/ui";
 import {
   loginAction, startEnrolmentAction, signContractAction, payCardAction, payDirectDebitAction,
   previewCompanyCheckAction, confirmEmailCodeAction, resendEmailCodeAction,
+  forgotPasswordAction, resetPasswordAction,
 } from "@/server/actions/public";
 import {
   submitIntentAction, bookSessionAction, saveArticleAction, submitVideoBriefAction, savePitchAction,
@@ -16,6 +18,7 @@ import {
   manualUnlockAction, manualCreditAction, cancelSlotAction, saveLeadAction, manualEnrolAction,
   logSessionAction, expressInterestAction, assignMentorAction, inviteToSummitAction, updatePriceAction,
   createSummitAction, eraseMemberAction, verifyOrgAction,
+  inviteStaffAction, setStaffActiveAction, purgeDemoDataAction,
 } from "@/server/actions/staff";
 
 type ActionState = { error?: string } | undefined;
@@ -46,12 +49,55 @@ function FormError({ error }: { error?: string }) {
 
 export function LoginForm() {
   const [state, action] = useActionState(loginAction as FormAction, undefined);
+  // Set when an enrolment step sent a signed-out visitor here; the server
+  // validates it before using it (safeEnrolmentReturn).
+  const params = useSearchParams();
+  const next = params.get("next");
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
+      {params.get("reset") && (
+        <p role="status" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm text-ivory-100">
+          Your password has been changed. Sign in with the new one.
+        </p>
+      )}
       <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@company.com" /></Field>
       <Field label="Password"><input name="password" type="password" required autoComplete="current-password" className={inputCls} placeholder="••••••••" /></Field>
       <FormError error={state?.error} />
       <Submit size="lg">Sign in</Submit>
+    </form>
+  );
+}
+
+/** Ask for a reset link. The answer is the same whether or not the address
+ *  has an account — the form never reveals who is a member. */
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(forgotPasswordAction, undefined);
+  if (state?.sent) {
+    return (
+      <p role="status" className="text-sm leading-6 text-ivory-100">
+        If that address has an account, a reset link is on its way. It works once and expires in 30 minutes.
+      </p>
+    );
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="Email"><input name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@company.com" /></Field>
+      <FormError error={state?.error} />
+      <Submit size="lg">Send reset link</Submit>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action] = useActionState(resetPasswordAction as FormAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
+      <Field label="New password"><input name="password" type="password" required minLength={8} autoComplete="new-password" className={inputCls} placeholder="At least 8 characters" /></Field>
+      <Field label="Repeat new password"><input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={inputCls} placeholder="••••••••" /></Field>
+      <FormError error={state?.error} />
+      <Submit size="lg">Change password</Submit>
     </form>
   );
 }
@@ -162,7 +208,7 @@ export function EmailCodeForm({ membershipId }: { membershipId: string }) {
       </form>
       <form action={resendAction}>
         <input type="hidden" name="membershipId" value={membershipId} />
-        <button type="submit" className="inline-flex min-h-11 items-center text-xs text-gold-300 underline underline-offset-2 hover:text-gold-200">
+        <button type="submit" className="inline-flex min-h-11 items-center text-xs text-accent underline underline-offset-2 hover:text-accent">
           Didn’t get it? Send a new code
         </button>
         {/* Region must exist before the text arrives, or the change is never
@@ -239,7 +285,7 @@ export function EnrolForm({ productCode, summitCategories, org = false }: {
           <LiveCompanyCheck number={orgNumber} name={orgName} applicant={applicantName} />
           <Field label="Organisation documents" hint="Certificate of incorporation, letterhead, or similar — PDF or image, up to 10 MB each.">
             <input name="orgDocs" type="file" multiple required accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-              className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300 hover:file:bg-gold-500/30" />
+              className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent hover:file:bg-gold-500/30" />
           </Field>
         </>
       ) : (
@@ -265,7 +311,7 @@ export function VerifyOrgForm({ membershipId }: { membershipId: string }) {
         <input name="reason" className={`${inputCls} sm:min-w-64`} placeholder="e.g. document illegible / name mismatch" />
       </Field>
       <button type="submit" name="decision" value="approve"
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-5 text-sm font-medium text-ink-950 hover:shadow-glow">
+        className="inline-flex min-h-11 items-center justify-center px-5 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         Approve & activate
       </button>
       <button type="submit" name="decision" value="reject"
@@ -294,11 +340,11 @@ export function ProfileForm({ profile }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={profile.hasLogo ? "Replace company logo" : "Company logo"} hint="Square PNG/JPG works best.">
           <input name="logo" type="file" accept="image/*"
-            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-gold-300" />
+            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-accent" />
         </Field>
         <Field label={profile.hasPhoto ? "Replace profile picture" : "Profile picture"}>
           <input name="photo" type="file" accept="image/*"
-            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-gold-300" />
+            className="block w-full text-sm text-mist file:mr-3 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-4 file:py-3 file:text-xs file:text-accent" />
         </Field>
       </div>
       <label className="flex items-start gap-3 rounded-xl border border-line bg-ink-800/50 px-4 py-3 text-sm text-ivory-200">
@@ -333,13 +379,34 @@ export function SignForm({ membershipId }: { membershipId: string }) {
       <FormError error={state?.error} />
       <div className="flex flex-wrap items-center gap-3">
         <Submit size="lg">Sign agreement</Submit>
-        <DemoTag>Simulated e-signature</DemoTag>
       </div>
     </form>
   );
 }
 
-export function PayForms({ membershipId, priceMinor, allowsDirectDebit }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean }) {
+/** Real card payment: one button that hands over to Stripe's hosted checkout.
+ *  No card fields here — the card number is typed on Stripe's page, never ours. */
+function StripePayForm({ membershipId, priceMinor }: { membershipId: string; priceMinor: number }) {
+  const [state, action] = useActionState(payCardAction as FormAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="membershipId" value={membershipId} />
+      <p className="text-sm leading-6 text-ivory-100">
+        You will be taken to Stripe’s secure payment page to pay by card, Apple Pay or Google Pay,
+        then brought straight back here. A receipt is emailed to you.
+      </p>
+      <FormError error={state?.error} />
+      <Submit size="lg">Pay £{(priceMinor / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })} securely</Submit>
+    </form>
+  );
+}
+
+export function PayForms({ membershipId, priceMinor, allowsDirectDebit, live = false }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean; live?: boolean }) {
+  if (live) return <StripePayForm membershipId={membershipId} priceMinor={priceMinor} />;
+  return <SimulatedPayForms membershipId={membershipId} priceMinor={priceMinor} allowsDirectDebit={allowsDirectDebit} />;
+}
+
+function SimulatedPayForms({ membershipId, priceMinor, allowsDirectDebit }: { membershipId: string; priceMinor: number; allowsDirectDebit: boolean }) {
   const [cardState, cardAction] = useActionState(payCardAction as FormAction, undefined);
   const [ddState, ddAction] = useActionState(payDirectDebitAction as FormAction, undefined);
   const [tab, setTab] = useState<"card" | "dd">("card");
@@ -353,12 +420,12 @@ export function PayForms({ membershipId, priceMinor, allowsDirectDebit }: { memb
           not exist and AT announced "tab 1 of 2" against nothing. */}
       <div role="group" aria-label="Payment method" className="mb-6 flex flex-wrap gap-2">
         <button type="button" onClick={() => setTab("card")}
-          aria-pressed={tab === "card"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "card" ? "bg-gold-500/20 text-gold-300 border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
+          aria-pressed={tab === "card"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "card" ? "bg-gold-500/20 text-accent border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
           Pay by card
         </button>
         {allowsDirectDebit && (
           <button type="button" onClick={() => setTab("dd")}
-            aria-pressed={tab === "dd"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "dd" ? "bg-gold-500/20 text-gold-300 border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
+            aria-pressed={tab === "dd"} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${tab === "dd" ? "bg-gold-500/20 text-accent border border-line" : "border border-transparent text-mist hover:text-ivory-100"}`}>
             Direct Debit instalments
           </button>
         )}
@@ -431,7 +498,7 @@ export function IntentUploadForm({ applicationId }: { applicationId: string }) {
     <form action={action} className="space-y-3">
       <input type="hidden" name="applicationId" value={applicationId} />
       <input name="intentLetter" type="file" accept=".pdf,.doc,.docx"
-        className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300 hover:file:bg-gold-500/30" />
+        className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent hover:file:bg-gold-500/30" />
       <FormError error={state?.error} />
       <Submit size="sm">Upload intent letter</Submit>
     </form>
@@ -481,13 +548,13 @@ export function ArticleEditor({ article, maxWords }: {
       </div>
       <Field label="Images (up to 2, HD)" hint="JPEG or PNG.">
         <input name="images" type="file" accept="image/*" multiple disabled={locked}
-          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300" />
+          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent" />
       </Field>
       <FormError error={state?.error} />
       {!locked && (
         <div className="flex flex-wrap gap-3">
           <button type="submit" name="submit" value="false" className="inline-flex min-h-11 items-center rounded-full border border-line px-6 text-sm text-ivory-100 hover:bg-gold-500/10">Save draft</button>
-          <button type="submit" name="submit" value="true" disabled={over} className="inline-flex min-h-11 items-center rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-6 text-sm font-medium text-ink-950 hover:shadow-glow disabled:opacity-50">Submit for review</button>
+          <button type="submit" name="submit" value="true" disabled={over} className="inline-flex min-h-11 items-center px-6 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">Submit for review</button>
         </div>
       )}
     </form>
@@ -516,7 +583,7 @@ export function PitchForm({ pitch }: { pitch?: { id: string; title: string; summ
       <Field label="Summary for investors"><textarea name="summary" rows={4} defaultValue={pitch?.summary} required className={inputCls} placeholder="Traction, market, raise…" /></Field>
       <Field label="Pitch materials (deck, one-pager)" hint="PDF preferred; visible to investors only with your consent.">
         <input name="materials" type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" multiple
-          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-gold-300" />
+          className="block w-full text-sm text-mist file:mr-4 file:rounded-full file:border-0 file:bg-gold-500/20 file:px-5 file:py-3 file:text-sm file:text-accent" />
       </Field>
       <label className="flex items-start gap-3 rounded-xl border border-line bg-ink-800/50 px-4 py-3 text-sm text-ivory-200">
         <input type="checkbox" name="consent" defaultChecked={pitch?.visibilityConsent} className="mt-0.5 h-4 w-4 accent-[#EF463B]" />
@@ -683,6 +750,67 @@ export function EraseMemberForm({ userId }: { userId: string }) {
       </Field>
       <Submit size="sm" variant="danger">Erase identity</Submit>
       <FormError error={state?.error} />
+    </form>
+  );
+}
+
+/** Invite a staff member. Shows the one-time set-password link afterwards so
+ *  it can be passed on by hand if email is not being delivered yet. */
+export function InviteStaffForm() {
+  const [state, action] = useActionState(inviteStaffAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Name"><input name="name" required maxLength={120} className={inputCls} placeholder="Jane Whitfield" /></Field>
+        <Field label="Email"><input name="email" type="email" required maxLength={254} className={inputCls} placeholder="jane@193cc.co.uk" /></Field>
+        <Field label="Role">
+          <select name="role" required defaultValue="SALES_REP" className={inputCls}>
+            <option value="ADMIN">Administrator</option>
+            <option value="SALES_REP">Sales</option>
+            <option value="MENTOR">Mentor</option>
+            <option value="CONSULTANT">Consultant</option>
+            <option value="INVESTOR">Investor</option>
+          </select>
+        </Field>
+      </div>
+      <FormError error={state?.error} />
+      {state?.link && (
+        <p role="status" className="rounded-xl border border-line bg-ink-800/60 px-4 py-3 text-sm leading-6 text-ivory-100">
+          Account created for {state.email}. They have been emailed a link to choose a password. If email is not
+          being delivered yet, send them this link yourself — it works once, for 72 hours:{" "}
+          <code className="break-all font-mono text-xs text-accent">{state.link}</code>
+        </p>
+      )}
+      <Submit size="sm">Invite</Submit>
+    </form>
+  );
+}
+
+export function StaffActiveForm({ userId, active }: { userId: string; active: boolean }) {
+  const [state, action] = useActionState(setStaffActiveAction as FormAction, undefined);
+  return (
+    <form action={action} className="flex items-center gap-3">
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="active" value={active ? "false" : "true"} />
+      <FormError error={state?.error} />
+      <Submit size="sm" variant="ghost">{active ? "Deactivate" : "Reactivate"}</Submit>
+    </form>
+  );
+}
+
+/** Irreversible: removes every demo account and its data. Typed confirmation. */
+export function PurgeDemoForm({ accounts }: { accounts: number }) {
+  const [state, action] = useActionState(purgeDemoDataAction, undefined);
+  if (state?.done) {
+    return <p role="status" className="text-sm text-ivory-100">Done — {state.accounts} demo account{state.accounts === 1 ? "" : "s"} and their data have been removed.</p>;
+  }
+  return (
+    <form action={action} className="space-y-4">
+      <Field label={`Type REMOVE DEMO DATA to remove ${accounts} demo account${accounts === 1 ? "" : "s"}`}>
+        <input name="confirm" required autoComplete="off" className={inputCls} placeholder="REMOVE DEMO DATA" />
+      </Field>
+      <FormError error={state?.error} />
+      <Submit size="sm" variant="danger">Remove demo data</Submit>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { FileSignature } from "lucide-react";
 import { db } from "@/server/db";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { GlassCard, Badge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { SignForm } from "@/components/forms";
@@ -19,6 +20,7 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
     include: { contract: true, product: true, user: true },
   });
   if (!m || !m.contract) notFound();
+  await requireEnrolmentAccess(m, `/sign/${m.id}`);
   if (m.status === "AWAITING_PAYMENT") redirect(`/pay/${m.id}`);
   if (m.status !== "AWAITING_SIGNATURE") redirect(`/status/${m.id}`);
   // A signature bound to an unproven address is worthless — route to the
@@ -28,19 +30,19 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={3} />
       <Reveal>
         {/* flex-wrap + an atomic chip: at 375px all three items shrank to
             min-content, crushing the h1 and turning the tier name into a
             three-line pill whose caps collided with its own rounded edge. */}
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <FileSignature className="h-6 w-6 shrink-0 text-gold-400" />
+          <FileSignature className="h-6 w-6 shrink-0 text-accent" />
           <h1 className="font-display text-3xl text-ivory-50">Sign your agreement</h1>
           <Badge tone="blue" className="shrink-0 whitespace-nowrap">{m.product.name}</Badge>
         </div>
         <p className="mt-2 text-sm text-mist">
-          For {m.user.name} · {m.user.email}. Your account activates only after signature <em className="text-gold-400 not-italic">and</em> payment.
+          For {m.user.name} · {m.user.email}. Your account activates only after signature <em className="text-accent not-italic">and</em> payment.
         </p>
       </Reveal>
       <Reveal delay={0.1}>
@@ -49,7 +51,8 @@ export default async function SignPage({ params }: { params: Promise<{ membershi
           // wheel events over this nested scroller — the applicant has to be
           // able to actually read the agreement they are signing.
           data-lenis-prevent=""
-          // Contract HTML is generated server-side from our own template — not user input.
+          // Contract HTML is generated server-side from our own template; every
+          // interpolated value is escaped in contractHtml() (src/server/enrolment.ts).
           dangerouslySetInnerHTML={{ __html: m.contract.docHtml }}
         />
       </Reveal>

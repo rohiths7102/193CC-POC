@@ -24,12 +24,27 @@ import { reindexSite } from "./assistant/knowledge";
  * Every job is idempotent: each row is claimed with a conditional update
  * (status / timestamp guard) before any side effect, so a repeated or
  * overlapping run finds nothing left to do. On top of that, the whole tick
- * holds a Postgres advisory lock so two ticks (e.g. a duplicate cron
- * delivery and the in-process interval) never run concurrently.
+ * holds a lease (a JobLease row) so two ticks — a duplicate cron delivery
+ * and the in-process interval, or two server instances — never run at once.
+ * A lease, not a database lock: it holds no connection open while the jobs
+ * run, and a runner that dies simply lets it expire.
  * Correct at this scale; swap to pg-boss when volume demands it.
  */
-const TICK_LOCK_KEY = 193_000_001;
+const LEASE = "tick";
+const LEASE_MS = 5 * 60_000; // the cron function's own time limit
 let runningInProcess = false;
+
+async function acquireLease(): Promise<boolean> {
+  await db.$executeRaw`
+    INSERT INTO "JobLease" ("name", "until") VALUES (${LEASE}, to_timestamp(0)) ON CONFLICT ("name") DO NOTHING`;
+  const taken = await db.$executeRaw`
+    UPDATE "JobLease" SET "until" = (now() AT TIME ZONE 'utc') + (${LEASE_MS} * interval '1 millisecond')
+    WHERE "name" = ${LEASE} AND "until" < (now() AT TIME ZONE 'utc')`;
+  return taken === 1;
+}
+
+const releaseLease = () =>
+  db.$executeRaw`UPDATE "JobLease" SET "until" = (now() AT TIME ZONE 'utc') WHERE "name" = ${LEASE}`;
 
 export type TickReport = {
   skipped?: "already_running";
@@ -54,13 +69,12 @@ export async function runTick(): Promise<TickReport> {
   if (runningInProcess) return { ...empty(), skipped: "already_running" };
   runningInProcess = true;
   try {
-    // The transaction only exists to hold the advisory lock on one pooled
-    // connection; the jobs themselves run on the normal client.
-    return await db.$transaction(async (tx) => {
-      const [{ locked }] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${TICK_LOCK_KEY}) AS locked`;
-      if (!locked) return { ...empty(), skipped: "already_running" as const };
-      return runJobs();
-    }, { maxWait: 10_000, timeout: 10 * 60_000 });
+    if (!(await acquireLease())) return { ...empty(), skipped: "already_running" };
+    try {
+      return await runJobs();
+    } finally {
+      await releaseLease();
+    }
   } finally {
     runningInProcess = false;
   }
@@ -70,22 +84,21 @@ async function runJobs(): Promise<TickReport> {
   const now = new Date();
   const report = empty();
 
-  // 4. Scheduled Direct Debit collections — claim each plan by clearing
-  //    nextCollectionAt (collectNextInstalment sets the next date).
+  // 4. Scheduled Direct Debit collections. collectNextInstalment re-checks
+  //    "is it due" under the plan's row lock, so a staff member collecting
+  //    the same plan at the same moment cannot cause a second charge.
   const duePlans = await db.paymentPlan.findMany({
     where: { status: "ACTIVE", nextCollectionAt: { lte: now } },
   });
   for (const plan of duePlans) {
-    const claim = await db.paymentPlan.updateMany({
-      where: { id: plan.id, status: "ACTIVE", collected: plan.collected, nextCollectionAt: plan.nextCollectionAt },
-      data: { nextCollectionAt: null },
-    });
-    if (claim.count === 0) continue;
     try {
-      await collectNextInstalment(plan.membershipId);
-      report.ddCollected++;
+      if ((await collectNextInstalment(plan.membershipId, { dueBy: now })) === "collected") report.ddCollected++;
     } catch (e) {
-      await db.paymentPlan.update({ where: { id: plan.id }, data: { status: "AT_RISK" } });
+      // The collection rolled back as a whole — nothing was taken.
+      const flagged = await db.paymentPlan.updateMany({
+        where: { id: plan.id, status: "ACTIVE" }, data: { status: "AT_RISK" },
+      });
+      if (flagged.count === 0) continue;
       await audit({
         action: "dd.collection_failed", entityType: "PaymentPlan", entityId: plan.id,
         after: { error: e instanceof Error ? e.message : String(e) },
@@ -154,6 +167,17 @@ async function runJobs(): Promise<TickReport> {
   catch (e) { console.error("[tick] renewal reminders", e); }
   try { report.contentReminders = await sendContentReviewReminders(now); }
   catch (e) { console.error("[tick] content review reminders", e); }
+
+  // Housekeeping for the auth tables: nothing here is needed once expired.
+  try {
+    await db.session.deleteMany({ where: { expiresAt: { lt: now } } });
+    await db.passwordReset.deleteMany({ where: { expiresAt: { lt: now } } });
+    await db.rateLimit.deleteMany({ where: { resetAt: { lt: now } } });
+    // Retention: page views for 13 months (year-on-year comparison), read
+    // notifications for six.
+    await db.pageView.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 396 * 24 * 3600 * 1000) } } });
+    await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - 183 * 24 * 3600 * 1000) } } });
+  } catch (e) { console.error("[tick] auth housekeeping", e); }
 
   // 8. Keep the assistant's knowledge in step with the site and live prices:
   //    re-index when the site index is over 20 hours old (and the bot is on).

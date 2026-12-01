@@ -51,7 +51,7 @@ export default async function SummitConsole() {
                 </div>
                 <p className="mt-1 text-sm text-mist">{s.event.venue} · event {ukDate(s.event.startsAt)}</p>
               </div>
-              <div className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm ${deadlinePassed ? "border-red-400/30 text-red-300" : "border-line text-gold-300"}`}>
+              <div className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm ${deadlinePassed ? "border-red-400/30 text-red-300" : "border-line text-accent"}`}>
                 <Clock className="h-4 w-4" />
                 {deadlinePassed ? `Closed ${ukDate(s.deadlineAt, true)}` : <>Deadline {ukDate(s.deadlineAt, true)} — auto-closes</>}
               </div>
@@ -93,7 +93,7 @@ export default async function SummitConsole() {
                           {(a.status === "INTENT_SUBMITTED" || a.status === "WAITLISTED") && (
                             <div className="mt-2.5 flex flex-wrap items-center gap-2">
                               {a.intentLetterPath && (
-                                <a href={`/api/files/${a.intentLetterPath}`} className="inline-flex min-h-11 items-center text-xs text-gold-300 underline underline-offset-2 lg:min-h-0">Intent letter</a>
+                                <a href={`/api/files/${a.intentLetterPath}`} className="inline-flex min-h-11 items-center text-xs text-accent underline underline-offset-2 lg:min-h-0">Intent letter</a>
                               )}
                               <form action={confirmSlotAction}>
                                 <input type="hidden" name="applicationId" value={a.id} />

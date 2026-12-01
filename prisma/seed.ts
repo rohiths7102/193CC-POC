@@ -6,6 +6,13 @@
 import { PrismaClient, Role, SlotKind, SlotStatus } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 
+// Demo data only. This creates accounts with a published password, so it must
+// never touch a production database.
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+  console.error("Refusing to seed: this is the demo seed and the environment is production.");
+  process.exit(1);
+}
+
 const db = new PrismaClient();
 const PW = bcrypt.hashSync("Demo123!", 10);
 const YEAR = 365 * 24 * 3600 * 1000;

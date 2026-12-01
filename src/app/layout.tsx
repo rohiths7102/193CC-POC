@@ -1,28 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto, Roboto_Condensed, JetBrains_Mono, Instrument_Serif, Geist } from "next/font/google";
+import { JetBrains_Mono, Instrument_Serif, Geist } from "next/font/google";
 import { appUrl } from "@/lib/app-url";
 import "./globals.css";
 import { LivingBackground } from "@/components/magazine/living-background";
+import { PageBeacon } from "@/components/common/page-beacon";
 
-// LSI's two families carry the identity. Roboto Condensed needs the full
-// 100–700 span: 700 for the uppercase hero, and the hairline 100 that its
-// 40px section titles are set in. JetBrains Mono is ours, not LSI's — a
-// micro-label register (kickers, stat plates, spec chips) that lifts the
-// page from themed to crafted without touching the headline identity.
-const display = Roboto_Condensed({
-  subsets: ["latin"],
-  weight: ["100", "300", "400", "700"],
-  variable: "--font-roboto-condensed",
-});
-const sans = Roboto({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
-  variable: "--font-roboto",
-});
+// JetBrains Mono is the micro-label register: kickers, captions, figures.
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
+  preload: false,
 });
 
 // Editorial redesign (ADR-0030): a high-contrast display serif for headlines
@@ -67,12 +55,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${display.variable} ${sans.variable} ${mono.variable} ${headline.variable} ${body.variable}`}>
+    <html lang="en-GB" className={`${mono.variable} ${headline.variable} ${body.variable}`}>
       <body className="grain font-sans min-h-svh">
         {/* One living background for every page (ADR-0031) — pages keep their
             own grounds transparent so it shows through. */}
         <LivingBackground />
         {children}
+        {/* Cookieless page-view count for the public site — see /api/track. */}
+        <PageBeacon />
       </body>
     </html>
   );

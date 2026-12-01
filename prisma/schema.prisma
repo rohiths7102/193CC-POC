@@ -58,6 +58,147 @@ model User {
   pitches           Pitch[]
   interests         InvestorInterest[]
   leads             Lead[]
+  sessions          Session[]
+  passwordResets    PasswordReset[]
+  notifications     Notification[]
+}
+
+// Something a person should know about, shown in their portal (the bell).
+// Written alongside the email for the same event — see src/server/notify.ts.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String // payment | membership | verification | summit | content | gallery | account
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+// Where each uploaded file lives. `url` is set when the file is in object
+// storage (Vercel Blob); null means the local ./storage directory.
+model StoredFile {
+  key         String   @id
+  kind        String
+  url         String?
+  contentType String
+  size        Int
+  uploaderId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([kind])
+}
+
+// ─────────────────────────── Gallery ───────────────────────────
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+model Album {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  description String?
+  category    String    @default("Events")
+  eventDate   DateTime?
+  published   Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  coverId     String? // a MediaItem id; falls back to the first image
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  items MediaItem[]
+
+  @@index([published, sortOrder])
+}
+
+model MediaItem {
+  id        String    @id @default(uuid())
+  albumId   String
+  kind      MediaKind
+  fileKey   String? // IMAGE: a StoredFile key of kind "gallery"
+  videoUrl  String? // VIDEO: a YouTube or Vimeo page URL
+  width     Int?
+  height    Int?
+  caption   String?
+  alt       String    @default("")
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, sortOrder])
+}
+
+// ─────────────────────────── Website analytics ───────────────────────────
+
+// One row per public page view. No cookie and nothing stored on the device:
+// `visitor` is a hash of address + browser + the day, so it cannot be tied to
+// a person or followed from one day to the next.
+model PageView {
+  id        String   @id @default(uuid())
+  path      String
+  referrer  String? // host only
+  visitor   String
+  device    String // mobile | tablet | desktop
+  country   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path, createdAt])
+}
+
+// A signed-in browser. The cookie's JWT carries this row's id; deleting or
+// revoking the row ends that sign-in immediately, wherever the cookie is.
+model Session {
+  id        String    @id @default(uuid())
+  userId    String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Single-use password reset link. Only the SHA-256 of the token is stored.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Fixed-window counters shared by every server instance (sign-in attempts,
+// email codes, the assistant). See src/server/rate-limit.ts.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+// "Only one runner at a time" for scheduled work — see src/server/tick.ts.
+model JobLease {
+  name  String   @id
+  until DateTime
 }
 
 // ─────────────────────────── Catalog & entitlements ──────────────────────
@@ -156,6 +297,14 @@ model Membership {
   summitCategoryId String? // Temporary membership: the Summit slot category chosen at enrolment
   createdAt        DateTime         @default(now())
 
+  // The price agreed at contract time, frozen. A later change to the product's
+  // fee never re-prices an application that is already signed or in flight.
+  // Null only on rows created before the snapshot existed (see chargeFor()).
+  priceMinor    Int?
+  discountMinor Int    @default(0)
+  totalMinor    Int?
+  currency      String @default("GBP")
+
   // Organization verification (Enterprise tiers): docs uploaded at enrolment,
   // reviewed by an admin before activation.
   orgName        String?
@@ -193,6 +342,10 @@ model Membership {
   contract      Contract?
   paymentPlan   PaymentPlan?
   ledgerEntries LedgerEntry[]
+  payments      Payment[]
+
+  @@index([userId, status])
+  @@index([status, periodEnd])
 }
 
 enum ContractStatus {
@@ -211,6 +364,11 @@ model Contract {
   signerEmail  String?
   signedAt     DateTime?
   envelopeRef  String         @default(uuid())
+  // Signing evidence: what was signed (SHA-256 of docHtml at signature), and
+  // from where.
+  docHash         String?
+  signedIp        String?
+  signedUserAgent String?
 
   membership Membership @relation(fields: [membershipId], references: [id])
 }
@@ -229,6 +387,53 @@ enum PayProvider {
   MOCK_CARD
   MOCK_DD
   MANUAL
+  STRIPE_CARD
+}
+
+enum PaymentStatus {
+  PENDING // checkout opened, not yet paid
+  SUCCEEDED
+  FAILED
+  EXPIRED // checkout abandoned
+}
+
+// One attempt to pay through the gateway. The ledger records money that
+// arrived; this records the attempt — including the ones that never complete.
+model Payment {
+  id                String        @id @default(uuid())
+  membershipId      String
+  userId            String
+  provider          PayProvider
+  status            PaymentStatus @default(PENDING)
+  amountMinor       Int
+  currency          String        @default("GBP")
+  checkoutSessionId String        @unique
+  paymentIntentId   String?       @unique
+  receiptUrl        String?
+  // Set when money arrived for a membership that was already paid — staff
+  // must refund it in the gateway's dashboard.
+  duplicate         Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  paidAt            DateTime?
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([membershipId, status])
+  @@index([userId])
+}
+
+// Every webhook the gateway delivers, once. The unique key is what makes a
+// redelivered event a no-op.
+model WebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String
+  eventId     String
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
+
+  @@unique([provider, eventId])
 }
 
 model LedgerEntry {
@@ -244,10 +449,14 @@ model LedgerEntry {
   reason         String?
   createdById    String?
   createdAt      DateTime    @default(now())
+  // Which Direct Debit instalment this row is (1-based). The unique key below
+  // is the database's own guarantee that an instalment is never taken twice.
+  instalmentNo   Int?
 
   user       User        @relation("LedgerUser", fields: [userId], references: [id])
   membership Membership? @relation(fields: [membershipId], references: [id])
 
+  @@unique([membershipId, instalmentNo])
   @@index([userId, walletEligible])
 }
 
@@ -267,8 +476,13 @@ model PaymentPlan {
   status           PlanStatus @default(ACTIVE)
   nextCollectionAt DateTime?
   mandateRef       String     @default(uuid())
+  // The full amount the plan collects. The last instalment takes the
+  // remainder so the instalments sum to exactly this. Null on older plans.
+  totalMinor       Int?
 
   membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([status, nextCollectionAt])
 }
 
 enum DiscountKind {
@@ -544,6 +758,7 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+  @@index([action, entityId])
 }
 
 model EmailOutbox {

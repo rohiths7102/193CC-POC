@@ -1,4 +1,5 @@
 import "server-only";
+import { getServerEnv } from "@/env";
 
 /**
  * UK Companies House verification.
@@ -114,7 +115,7 @@ export async function checkCompany(
     };
   }
 
-  const key = process.env.COMPANIES_HOUSE_API_KEY;
+  const key = getServerEnv().COMPANIES_HOUSE_API_KEY;
   if (!key) return simulate(clean, claimedName, applicantName);
 
   const auth = { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` };

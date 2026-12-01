@@ -402,11 +402,11 @@ export function Countdown({ target, label }: { target: string; label: string }) 
         {cells.map(([unit, v]) => (
           <div key={unit} className="glass-strong min-w-[64px] rounded-2xl px-3 py-3 text-center sm:min-w-[76px] sm:px-4">
             <motion.p key={v} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-              className="font-display text-3xl text-ivory-50 tabular-nums">
+              className="figure text-3xl text-ivory-50">
               {String(v).padStart(2, "0")}
             </motion.p>
             {/* gold-500, not 400: at 10px this label needs the AA-passing red */}
-            <p className="mt-1 text-[10px] uppercase tracking-widest text-gold-500">{unit}</p>
+            <p className="mt-1 text-[10px] uppercase tracking-widest text-accent">{unit}</p>
           </div>
         ))}
       </div>
@@ -478,6 +478,8 @@ export function TiltCard({ children, className }: { children: React.ReactNode; c
       Mount-gated (not CSS-hidden) so the bytes are never even fetched. ── */
 export function EventFilm({ src, poster, className }: { src?: string; poster?: string; className?: string }) {
   const [playFilm, setPlayFilm] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const film = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -506,15 +508,31 @@ export function EventFilm({ src, poster, className }: { src?: string; poster?: s
     );
   }
   return (
-    <video
-      className={className ?? "h-full w-full rounded-3xl object-cover"}
-      src={src} poster={poster}
-      autoPlay muted loop playsInline
-      preload="metadata"
-      aria-hidden="true"
-      // Browser extensions (e.g. WebBoost) inject attributes into <video>
-      // before React hydrates — harmless, so don't fail hydration over it.
-      suppressHydrationWarning
-    />
+    <div className="relative h-full w-full">
+      <video
+        ref={film}
+        className={className ?? "h-full w-full rounded-3xl object-cover"}
+        src={src} poster={poster}
+        autoPlay muted loop playsInline
+        preload="metadata"
+        aria-hidden="true"
+        // Browser extensions (e.g. WebBoost) inject attributes into <video>
+        // before React hydrates — harmless, so don't fail hydration over it.
+        suppressHydrationWarning
+      />
+      {/* A looping film must be stoppable by the person watching it. */}
+      <button
+        type="button"
+        onClick={() => {
+          const v = film.current;
+          if (!v) return;
+          if (v.paused) { void v.play(); setPaused(false); } else { v.pause(); setPaused(true); }
+        }}
+        aria-pressed={paused}
+        className="absolute bottom-3 right-3 inline-flex min-h-11 items-center rounded-full border border-line bg-night/80 px-4 text-xs text-ivory-50 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-paper focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        {paused ? "Play film" : "Pause film"}
+      </button>
+    </div>
   );
 }

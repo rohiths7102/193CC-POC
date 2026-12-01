@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { db } from "./db";
 import { sendMail } from "./mail";
 import { audit } from "./audit";
+import { rateLimit } from "./rate-limit";
 
 /**
  * Email ownership verification: a 6-digit code is emailed at enrolment and
@@ -15,6 +16,7 @@ import { audit } from "./audit";
  */
 
 const CODE_TTL_MIN = 15;
+const MAX_ATTEMPTS = 5;
 
 export async function issueEmailCode(userId: string): Promise<void> {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
@@ -39,8 +41,15 @@ export async function confirmEmailCode(userId: string, entered: string): Promise
 
   const code = entered.replace(/\s+/g, "");
   if (!user.emailCode || !user.emailCodeExpires) return { ok: false, error: "No code has been issued — request a new one." };
+  // Five tries per code. A sixth burns the code, so a 6-digit number cannot
+  // be worked through by guessing; a fresh code starts a fresh count.
+  if (!(await rateLimit("email-code", `${userId}:${user.emailCode}`, MAX_ATTEMPTS, CODE_TTL_MIN * 60)).ok) {
+    await db.user.update({ where: { id: userId }, data: { emailCode: null, emailCodeExpires: null } });
+    return { ok: false, error: "Too many incorrect attempts — request a new code." };
+  }
   if (user.emailCodeExpires < new Date()) return { ok: false, error: "That code has expired — request a new one." };
-  if (user.emailCode !== code) return { ok: false, error: "That code is not correct." };
+  const a = Buffer.from(user.emailCode), b = Buffer.from(code);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return { ok: false, error: "That code is not correct." };
 
   await db.user.update({
     where: { id: userId },

@@ -96,6 +96,13 @@ did work are in [[fix-catalog]]; how to add to either: [[knowledge/README]].
   change to one side moves the other. Change and measure the two together, and
   read every run, not just the median. *Observed (1).*
 
+- **A before/after measured on two machines.** A cloud container was replaced
+  mid-session; the new one scored `/join` mobile 70 where the old one had
+  scored 86 on the same build. A redesign measured only "after" looked like a
+  15-point regression. Caught by stashing the change, rebuilding the previous
+  commit and measuring both on the one machine (70 → 71: no change). Always
+  re-measure the baseline in the same sitting as the result.
+
 ## 2. Tooling traps
 
 - **Puppeteer's default UA gets the robot form.** `HeadlessChrome` is a bot UA:

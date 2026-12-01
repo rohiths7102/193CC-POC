@@ -205,7 +205,9 @@ export function ParallaxImage({
   return (
     <div ref={ref} className={`overflow-hidden ${className ?? "relative"}`}>
       <motion.div className="absolute -inset-y-[14%] inset-x-0" style={{ y, scale }}>
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        {/* `priority` is deprecated in Next 16: preload + an explicit fetch
+            priority is what marks this as the page's largest image. */}
+        <Image src={src} alt={alt} fill sizes={sizes} preload={priority} fetchPriority={priority ? "high" : undefined} className="object-cover" />
       </motion.div>
     </div>
   );
@@ -315,7 +317,10 @@ export function ScrollWords({ text, className }: { text: string; className?: str
   const words = text.split(" ");
   const still = useStill();
   return (
-    <p ref={ref} className={className} aria-label={text}>
+    <p ref={ref} className={className}>
+      {/* The real sentence, once, for assistive tech; the animated words are
+          decoration. (aria-label is not allowed on a <p>.) */}
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {words.map((w, i) => (
           <ScrollWord key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} still={still} />
@@ -392,7 +397,8 @@ export function Scramble({ text, className }: { text: string; className?: string
     return () => cancelAnimationFrame(raf);
   }, [inView, text]);
   return (
-    <span ref={ref} className={className} aria-label={text}>
+    <span ref={ref} className={className}>
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true">{out}</span>
     </span>
   );

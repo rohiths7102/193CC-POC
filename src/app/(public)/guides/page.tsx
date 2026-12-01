@@ -44,7 +44,7 @@ export default function GuidesHub() {
       <div className="flex min-h-svh flex-col font-body text-copy">
         <SiteHeader />
         <ReadingRule />
-        <main className="relative isolate mx-auto w-full max-w-7xl flex-1 px-6 pb-24 pt-16 sm:pt-24">
+        <main id="main" className="relative isolate mx-auto w-full max-w-7xl flex-1 px-6 pb-24 pt-16 sm:pt-24">
           <ChamberLight at="right" />
           <Reveal>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Guides</p>

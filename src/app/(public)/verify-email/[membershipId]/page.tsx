@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { db } from "@/server/db";
-import { currentUser } from "@/server/auth";
-import { can } from "@/server/rbac";
+import { requireEnrolmentAccess } from "@/server/enrolment-access";
 import { GlassCard, DemoTag } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { Steps } from "@/components/steps";
 import { EmailCodeForm } from "@/components/forms";
 import { PublicHeader, PublicFooter } from "@/components/public-chrome";
+import { getServerEnv } from "@/env";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
     where: { id: membershipId }, include: { user: true, product: true },
   });
   if (!m) notFound();
+  const access = await requireEnrolmentAccess(m, `/verify-email/${m.id}`);
   if (m.user.emailVerifiedAt) redirect(`/sign/${m.id}`);
 
   // Demo affordance for STAFF phone enrolments: without a real mail provider
@@ -29,11 +30,9 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
   // admin-only Email log — so show it inline to the enrolling staff member.
   // Members never see this (role gate), and it disappears entirely the
   // moment real delivery (Postmark) is configured.
-  const viewer = await currentUser();
+  // Only the staff member handling THIS enrolment (or an admin) ever gets it.
   const staffDemoCode =
-    viewer && can(viewer.role, "enrol_members") && !process.env.POSTMARK_SERVER_TOKEN
-      ? m.user.emailCode
-      : null;
+    access.asStaff && !getServerEnv().POSTMARK_SERVER_TOKEN ? m.user.emailCode : null;
 
   // Mask the address: r••••@gmail.com
   const [local, domain] = m.user.email.split("@");
@@ -42,11 +41,11 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
       <Steps current={2} />
       <Reveal>
         <div className="mt-8 flex items-center gap-3">
-          <MailCheck className="h-6 w-6 text-gold-400" />
+          <MailCheck className="h-6 w-6 text-accent" />
           <h1 className="font-display text-3xl text-ivory-50">Confirm your email</h1>
         </div>
         <p className="mt-2 text-sm leading-6 text-mist">
@@ -63,12 +62,15 @@ export default async function VerifyEmailPage({ params }: { params: Promise<{ me
               <code className="font-mono text-base tracking-[0.3em] text-amber-100">{staffDemoCode}</code>
             </p>
           )}
-          <p className="mt-5 flex items-center gap-2 border-t hairline pt-4 text-xs text-mist">
-            <DemoTag>Demo</DemoTag>
-            {staffDemoCode
-              ? "Real delivery starts the moment a Postmark token is configured — this staff view then disappears."
-              : "Admins can read the code in the Email log — no real inbox needed."}
-          </p>
+          {/* Only while mail is not being delivered; once it is, there is nothing to explain. */}
+          {!getServerEnv().POSTMARK_SERVER_TOKEN && (
+            <p className="mt-5 flex items-center gap-2 border-t hairline pt-4 text-xs text-mist">
+              <DemoTag>Email not configured</DemoTag>
+              {staffDemoCode
+                ? "Real delivery starts the moment a Postmark token is configured — this staff view then disappears."
+                : "Codes are not being emailed yet — an administrator can read this one in the Email log."}
+            </p>
+          )}
         </GlassCard>
       </Reveal>
     </main>

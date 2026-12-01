@@ -26,6 +26,11 @@ export function SiteHeader() {
   }, []);
 
   return (
+    <>
+    {/* First stop for a keyboard: past the navigation, to the page itself. */}
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-paper focus:px-5 focus:py-3 focus:text-sm focus:text-ivory-50 focus:outline-2 focus:outline-accent">
+      Skip to content
+    </a>
     <header
       className={`nav-hero sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-500 ${
         scrolled ? "on-dark is-scrolled border-hairline bg-night/85 backdrop-blur-md" : "on-dark border-transparent bg-transparent"
@@ -44,7 +49,8 @@ export function SiteHeader() {
                 text-sm link is only a ~20px-tall tap target. */}
             <Link href="/#tiers" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Memberships</Link>
             <Link href="/summit" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Summit</Link>
-            <Link href="/guides" className="nav-link hidden min-h-11 items-center text-sm transition-colors md:flex">Guides</Link>
+            <Link href="/gallery" className="nav-link hidden min-h-11 items-center text-sm transition-colors md:flex">Gallery</Link>
+            <Link href="/guides" className="nav-link hidden min-h-11 items-center text-sm transition-colors lg:flex">Guides</Link>
             <Link href="/login" className="nav-link hidden min-h-11 items-center text-sm transition-colors sm:flex">Member sign in</Link>
             {/* Join pill is hidden on the smallest screens — the drawer's
                 full-width CTA replaces it, which also frees the 44px the
@@ -55,5 +61,6 @@ export function SiteHeader() {
         </IntroReveal>
       </div>
     </header>
+    </>
   );
 }

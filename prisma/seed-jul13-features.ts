@@ -7,6 +7,13 @@ import * as bcrypt from "bcryptjs";
 import { mkdirSync, writeFileSync, existsSync } from "fs";
 import path from "path";
 
+// Demo data only. This creates accounts with a published password, so it must
+// never touch a production database.
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+  console.error("Refusing to seed: this is the demo seed and the environment is production.");
+  process.exit(1);
+}
+
 const db = new PrismaClient();
 
 async function main() {

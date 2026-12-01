@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { atomic, lockUser } from "@/server/tx";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/auth";
 import { resolveEntitlements } from "@/server/entitlements";
@@ -114,21 +115,27 @@ export async function bookSessionAction(_prev: { error?: string } | undefined, f
     allowanceMin += Math.max(0, ent.mentoringHours * 60 - (prevUsed._sum.durationMin ?? 0));
   }
 
-  const used = await db.mentoringSession.aggregate({
-    where: {
-      assignment: { memberId },
-      scheduledAt: { gte: monthStart, lt: monthEnd },
-      status: { in: ["BOOKED", "DELIVERED"] },
-    },
-    _sum: { durationMin: true },
+  // Count-then-book under the member's lock: two bookings sent together
+  // queue here, and the second one sees the first already counted.
+  const booked = await atomic(async (tx) => {
+    await lockUser(tx, memberId);
+    const used = await tx.mentoringSession.aggregate({
+      where: {
+        assignment: { memberId },
+        scheduledAt: { gte: monthStart, lt: monthEnd },
+        status: { in: ["BOOKED", "DELIVERED"] },
+      },
+      _sum: { durationMin: true },
+    });
+    if ((used._sum.durationMin ?? 0) + durationMin > allowanceMin) return false;
+    await tx.mentoringSession.create({
+      data: { assignmentId, scheduledAt, durationMin, loggedById: user.id },
+    });
+    return true;
   });
-  if ((used._sum.durationMin ?? 0) + durationMin > allowanceMin) {
+  if (!booked) {
     return { error: `That booking exceeds the ${Math.floor(allowanceMin / 60)} hr allowance for that month.` };
   }
-
-  await db.mentoringSession.create({
-    data: { assignmentId, scheduledAt, durationMin, loggedById: user.id },
-  });
   revalidatePath("/portal/mentoring");
   revalidatePath("/portal/mentor");
   return {};
@@ -152,10 +159,13 @@ export async function saveArticleAction(_prev: { error?: string } | undefined, f
   }
 
   const images: string[] = [];
-  for (const f of formData.getAll("images")) {
-    if (f instanceof File && f.size > 0) images.push(await saveUpload(f, "article"));
+  const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
+  if (imageFiles.length > 2) return { error: "A maximum of 2 images is allowed." };
+  try {
+    for (const f of imageFiles) images.push(await saveUpload(f, "article"));
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not store that image." };
   }
-  if (images.length > 2) return { error: "A maximum of 2 images is allowed." };
 
   const data = {
     title, body, wordCount,
@@ -211,10 +221,14 @@ export async function updateProfileAction(_prev: { error?: string } | undefined,
   if (clash) return { error: `The link "${slug}" is already taken — choose another.` };
 
   let logoPath: string | undefined, photoPath: string | undefined;
-  const logo = formData.get("logo");
-  if (logo instanceof File && logo.size > 0) logoPath = await saveUpload(logo, "logo");
-  const photo = formData.get("photo");
-  if (photo instanceof File && photo.size > 0) photoPath = await saveUpload(photo, "photo");
+  try {
+    const logo = formData.get("logo");
+    if (logo instanceof File && logo.size > 0) logoPath = await saveUpload(logo, "logo");
+    const photo = formData.get("photo");
+    if (photo instanceof File && photo.size > 0) photoPath = await saveUpload(photo, "photo");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not store that image." };
+  }
 
   const before = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { profilePublic: true } });
   await db.user.update({
@@ -249,8 +263,12 @@ export async function savePitchAction(_prev: { error?: string } | undefined, for
   if (!title || !summary) return { error: "Title and summary are required." };
 
   const newMaterials: string[] = [];
-  for (const f of formData.getAll("materials")) {
-    if (f instanceof File && f.size > 0) newMaterials.push(await saveUpload(f, "pitch"));
+  try {
+    for (const f of formData.getAll("materials")) {
+      if (f instanceof File && f.size > 0) newMaterials.push(await saveUpload(f, "pitch"));
+    }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not store that file." };
   }
 
   if (id) {

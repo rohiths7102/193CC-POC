@@ -46,6 +46,7 @@ humans and AI agents (Claude Code, Cursor).
 - [[component-conventions]] — how to write & place components
 - [[html-semantics]] — semantic, accessible, SEO-correct markup rules
 - [[seo-metadata]] — metadata generation & bot detection
+- [[gallery]] — public albums, admin management, the lightbox, upload and video rules
 - [[components/animation-springs|Spring components catalog]]
 - [[components/common|Common components catalog]]
 - [[hooks]] — custom hooks catalog
@@ -56,6 +57,10 @@ humans and AI agents (Claude Code, Cursor).
 - [[api-architecture]] — `app/api` route-handler convention & secret handling
 - [[cms-payload]] — Payload CMS, installed per project into this Next app
 - [[database-supabase]] — Supabase Postgres: connections, keys, RLS, migrations
+- [[file-storage]] — where uploads live: Vercel Blob or disk, `StoredFile`, the three serving routes
+- [[activity-notifications]] — the admin Activity dashboard, cookieless website analytics, CSV exports, in-portal notifications
+- [[payments-stripe]] — real card payments: Stripe Checkout, the webhook, what is guarded, how to switch it on
+- [[integrity]] — **this project's real backend rules**: transactions and row locks, append-only ledger, stored sessions, password reset, rate limits, `yarn test:integrity`
 
 ### 04 — Workflows
 - [[ai-agent-guide]] — rules of engagement for AI agents working in this repo
@@ -65,6 +70,7 @@ humans and AI agents (Claude Code, Cursor).
 - [[figma-to-code]] — turning a Figma frame into components
 - [[qa-verification]] — how work is checked before it is called done
 - [[cms-admin]] — the CMS admin flow: every string editable, SEO per page, the site's look, analytics, an editor's guide
+- [[go-live]] — **handing the site to its owner**: first real admin, the go-live checklist, removing demo data, inviting staff
 - [[ship]] — the pre-launch gate and deployment
 - [[seo-aeo]] — SEO & answer-engine visibility as an ongoing practice
 - [[site-migration]] — protecting rankings when rebuilding a live site

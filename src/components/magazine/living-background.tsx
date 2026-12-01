@@ -22,6 +22,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 const COUNT = 193;
 const FOCUS = { x: 0.5, y: 0.44 };
@@ -48,12 +49,15 @@ const spawn = (edge = true): Mote => {
 };
 
 export function LivingBackground() {
+  const portal = usePathname()?.startsWith("/portal") ?? false;
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The portal is a working console: it gets the ground as a still frame.
+    const animate = !still && !portal;
     const css = getComputedStyle(document.documentElement);
     const GOLD = css.getPropertyValue("--raw-color-gold-200").trim() || "#f0d8a8";
 
@@ -62,6 +66,9 @@ export function LivingBackground() {
     const t0 = performance.now();
 
     const resize = () => {
+      // A phone's toolbar sliding away changes only the height; reallocating
+      // the canvas for that blanks it mid-scroll. Width changes are real.
+      if (W === window.innerWidth && H !== 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = window.innerWidth; H = window.innerHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -160,7 +167,7 @@ export function LivingBackground() {
     };
     const onVisibility = () => {
       cancelAnimationFrame(raf);
-      if (!document.hidden && !still) raf = requestAnimationFrame(loop);
+      if (!document.hidden && animate) raf = requestAnimationFrame(loop);
     };
 
     resize();
@@ -168,14 +175,19 @@ export function LivingBackground() {
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
-    if (!still) raf = requestAnimationFrame(loop);
+    // The first frame above is the page's ground. The motion starts once the
+    // browser is idle, so it never competes with the page becoming usable.
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1200));
+    const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
+    const pending = animate ? idle(() => { raf = requestAnimationFrame(loop); }, { timeout: 3000 }) : 0;
     return () => {
+      cancelIdle(pending);
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [portal]);
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 print:hidden">

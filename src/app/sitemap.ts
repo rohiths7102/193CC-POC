@@ -13,22 +13,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/join`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/summit`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/events/house-of-lords`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/gallery`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/guides`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/guides/investor-readiness`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/guides/uk-business-membership-compared`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
   ];
 
-  const [products, profiles] = await Promise.all([
+  const [products, profiles, albums] = await Promise.all([
     db.product.findMany({ where: { active: true }, select: { code: true } }),
     db.user.findMany({
       where: { profilePublic: true, profileSlug: { not: null }, role: "MEMBER" },
       select: { profileSlug: true },
     }),
+    db.album.findMany({ where: { published: true, items: { some: {} } }, select: { slug: true, updatedAt: true } }),
   ]);
 
   return [
     ...staticPages,
+    ...albums.map((a) => ({
+      url: `${base}/gallery/${a.slug}`, lastModified: a.updatedAt, changeFrequency: "monthly" as const, priority: 0.5,
+    })),
     ...products.map((p) => ({
       url: `${base}/join/${p.code}`,
       lastModified: now,

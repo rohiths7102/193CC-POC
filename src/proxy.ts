@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { getServerEnv, sessionSecret } from "@/env";
 
-const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret");
+// sessionSecret() throws in production when the secret is missing; that
+// lands in the catch below → redirect to /login.
 
 /** Coarse portal gate: role → allowed path prefixes. Deep checks (permission
  *  + row scoping) run again server-side in every action/page via requireUser. */
@@ -27,21 +29,21 @@ const HOME: Record<string, string> = {
 /** "Site under development" gate. OFF since the redesign went live
  *  (2026-10-12). Turn it back on by setting UNDER_CONSTRUCTION=true on the
  *  host and redeploying — it never applies in local dev. */
-const UNDER_CONSTRUCTION =
-  process.env.NODE_ENV === "production" && process.env.UNDER_CONSTRUCTION === "true";
+const underConstruction = () =>
+  process.env.NODE_ENV === "production" && getServerEnv().UNDER_CONSTRUCTION === "true";
 
 /** Stays reachable while the gate is up: the way in for staff, and the
  *  tokenised member flows that are emailed as direct links — blocking those
  *  would strand someone mid-enrolment. Everything else shows /holding. */
 const HOLDING_BYPASS = [
-  "/holding", "/login", "/portal", "/api",
+  "/holding", "/login", "/forgot-password", "/reset-password", "/portal", "/api",
   "/pay", "/sign", "/status", "/verify-email", "/privacy",
 ];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  if (UNDER_CONSTRUCTION && !HOLDING_BYPASS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (underConstruction() && !HOLDING_BYPASS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     // Rewrite, not redirect: the URL is preserved, and the holding page's
     // own `noindex` metadata is what gets served for every gated URL.
     return NextResponse.rewrite(new URL("/holding", req.url));
@@ -53,13 +55,14 @@ export async function proxy(req: NextRequest) {
   if (!token) return NextResponse.redirect(new URL("/login", req.url));
 
   try {
-    const { payload } = await jwtVerify(token, secret());
+    const { payload } = await jwtVerify(token, sessionSecret(), { algorithms: ["HS256"] });
     const role = String(payload.role);
     const allowed = ROLE_PREFIXES[role] ?? [];
     if (pathname === "/portal" || pathname === "/portal/") {
       return NextResponse.redirect(new URL(HOME[role] ?? "/login", req.url));
     }
-    if (!allowed.some((p) => pathname.startsWith(p))) {
+    // Shared by every role: the notifications page.
+    if (!pathname.startsWith("/portal/notifications") && !allowed.some((p) => pathname.startsWith(p))) {
       return NextResponse.redirect(new URL(HOME[role] ?? "/login", req.url));
     }
     return NextResponse.next();

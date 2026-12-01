@@ -1,6 +1,6 @@
 ---
 tags: [meta, changelog]
-updated: 2026-10-12
+updated: 2026-12-01
 ---
 
 # Changelog
@@ -15,6 +15,225 @@ remembering. Routine commits do not need an entry.
 For *why* the conventions are what they are, see [[decisions-log]].
 
 ---
+
+## 2026-12-01 — Visual redesign: one type system, gold text, one button (ADR-0039)
+
+The editorial look approved on the home page now runs through the sign-up
+funnel and the whole portal. Made at the source — tokens and
+`src/components/ui.tsx` — plus one codemod.
+
+- **Type:** `font-display` and `font-sans` now resolve to Instrument Serif and
+  Geist. Roboto and Roboto Condensed are no longer loaded (five families → three).
+- **Colour:** every `text-gold-*` (red type on maroon) became `text-accent`
+  (gold) — 47 files. Focus rings are gold.
+- **Buttons:** small capitals with open tracking, squared, flat; four
+  hand-rolled gradient pills (dark text on red) replaced with the same style.
+- **Fields:** visible hairline border, night ground, mono labels.
+- **Figures** use the new `figure` utility (sans, equal-width digits): in the
+  serif, "101 members" read as "lOl" and "1 / 2 hrs" as "l / 2 hrs".
+- Admin → Settings inputs are labelled (8 unlabelled inputs → 0; the only
+  failures an axe scan of 21 funnel and portal pages found, before or after).
+
+**Measured.** axe on 21 pages × desktop + phone: 16 failing elements → 0.
+Lighthouse mobile, same machine, before → after: `/join` 70 → 71 (5 runs),
+`/` 61 → 70 (3 runs) — no regression. All 135 browser checks and
+`yarn test:integrity` still pass.
+
+**Pitfall recorded:** the container was replaced mid-session and the new one
+scored ~15 points lower on the *unchanged* build. A before/after is only valid
+on one machine — rebuild the "before" and measure both ([[pitfalls]]).
+
+Not done: a designer's review, a real phone, Safari. The `gold-*` token names
+still mean red.
+
+## 2026-12-01 — Accessibility, navigation, responsiveness and load (measured)
+
+Measured with `yarn qa:lh` / `yarn qa:axe` on a local production build
+(localhost — confirm on the live host), and a scripted sweep.
+
+| | Before | After |
+|---|---|---|
+| `/` desktop | P 95 · A 96 · TBT 37 ms | P 96 · **A 100** · TBT 11 ms (5 runs) |
+| `/` mobile | P 74 · A 96 · TBT 250 ms · LCP 4.9 s | P 78 · **A 100** · TBT 146 ms · LCP 4.6 s (5 runs) |
+| `/join` mobile | P 80 · LCP 4.8 s | P 86 · LCP 3.6 s |
+| `/gallery` mobile | P 80 · LCP 4.8 s | P 85 · LCP 4.0 s |
+| `/summit` desktop | — | P 99 · A 100 |
+
+**Mobile Performance is still under the 90 bar on every page measured.** The
+remaining cost is script work before first paint on a simulated slow phone;
+the home page's intro and animation code is the next place to look.
+
+- **Accessibility 96 → 100 on `/`:** `aria-label` was on `<p>`/`<span>`/`<div>`
+  (not allowed) in `ScrollWords`, `Scramble` and the country band — now a
+  visually-hidden copy of the text, or `role="group"`.
+- **Skip link** on every public page; every `<main>` is `id="main"`. On the home
+  page the header and footer are now outside `<main>`.
+- **Mobile menu:** follows the visible viewport (`h-dvh` + safe areas), takes
+  focus, keeps it, gives it back on close.
+- **First heading renders at once** on `/join`, `/join/[code]`, `/summit`,
+  `/events/house-of-lords`, `/login`, the password pages and the gallery
+  (`<Reveal immediate>`) — see [[fix-catalog]].
+- **`/`, `/join`, `/summit`, `/events/house-of-lords` are cached** (rebuilt at
+  most every 5 minutes, and at once when staff change a price, a Summit or a
+  slot) instead of rendered per request. They no longer wait on the database
+  for each visitor.
+- **Fonts:** only the headline and body families are preloaded; three others
+  load on demand. **Hero image:** `preload` + `fetchPriority="high"` (`priority`
+  is deprecated in Next 16).
+- **Living background:** starts when the browser is idle, is a still frame in
+  the portal, and no longer reallocates on a phone's toolbar resize.
+- **Admin → Settings no longer scrolls sideways on a phone** (was 41 px wide).
+  Table scroll cue is a theme colour (was a white strip). Background film has
+  a pause button. Portal pages have their own tab titles and are `noindex`;
+  the portal has its own error screen that keeps the menu.
+- **Sweep:** 26 pages × phone / tablet / desktop — no sideways scroll, no
+  errors. `yarn qa:axe` (contrast, target size) passes at rest on `/`,
+  `/gallery`, `/join`, `/login`, `/summit`, desktop and mobile.
+
+Not done: opened on a real phone; Safari/WebKit (the engine could not be
+downloaded here); the contrast scan on signed-in portal pages; pagination on
+admin lists; the design conversion of the ported pages (ADR-0029/0030).
+
+## 2026-12-01 — Gallery, permanent file storage, Activity dashboard, notifications
+
+ADR-0037 / ADR-0038. Notes: [[gallery]], [[file-storage]],
+[[activity-notifications]]. New dependency: `@vercel/blob`. Migration
+`gallery_activity_notifications` (additive: `Album`, `MediaItem`, `StoredFile`,
+`PageView`, `Notification`).
+
+- **Gallery** — `/gallery`, `/gallery/[slug]` with a keyboard- and
+  swipe-operable lightbox; Admin → Gallery to create albums, upload photos
+  (resized in the browser to 2400 px JPEG), add YouTube/Vimeo links, caption,
+  reorder, choose a cover, publish. Linked from the header, mobile menu,
+  footer and sitemap.
+- **File storage** — uploads go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is
+  set; otherwise disk as before. Every upload has a `StoredFile` row.
+  **The Blob path has not been run against a real store.**
+- **Activity** — Admin → Activity: registrations, engagement, payments and
+  website visits over 7/30/90 days against the period before, a funnel, top
+  pages/referrers/devices/countries, a plain-words feed, CSV exports.
+- **Website analytics** — first-party, cookieless page-view counting
+  (`/api/track`); honours Do Not Track and Global Privacy Control.
+- **Notifications** — a bell for every role with an unread count, fed by the
+  same events that send email.
+- 47 scripted-browser checks, including the lightbox from the keyboard, an
+  unpublished photo not being reachable, and tracking not setting a cookie.
+
+**Trap worth remembering:** `page.fill('[name="description"]')` matched the
+page's `<meta name="description">` first. Qualify form selectors by element.
+
+## 2026-11-30 — Go-live: demo accounts blocked and removable, staff accounts
+
+ADR-0036, runbook: [[go-live]].
+
+- **Demo accounts cannot sign in on a production build** (sign-in, existing
+  sessions, password reset) unless `SHOW_DEMO_LOGINS=true`.
+- `POST /api/bootstrap-admin` (needs `BOOTSTRAP_TOKEN`) creates the first real
+  administrator and returns a one-time set-password link; closed once one exists.
+- Admin → Settings gains a **Go-live checklist** read from the running system,
+  **Remove demo data** (typed confirmation, one transaction), and **Staff
+  accounts** — invite by role, deactivate. Until now staff could only be
+  created by the demo seed.
+- Labels that claimed "demo" unconditionally now appear only while true: the
+  portal banner (payments simulated), the Email log tag and the verify-email
+  note (mail not configured). The "Simulated e-signature" tag is gone — the
+  typed signature is recorded with a document hash, address and time.
+
+## 2026-11-30 — Real card payments (Stripe Checkout)
+
+ADR-0035, full note: [[payments-stripe]]. New dependency: `stripe`.
+
+- Setting `STRIPE_SECRET_KEY` turns the pay page into a hand-off to Stripe's
+  hosted checkout; without it the simulated screen is unchanged. New route
+  `POST /api/webhooks/stripe`; new tables `Payment`, `WebhookEvent`; new
+  provider `STRIPE_CARD` (migration `stripe_payments`, additive).
+- A payment is settled by the webhook **or** by the return page asking Stripe —
+  both go through `settleGatewayPayment()`, under the membership lock.
+- Members get a receipt link in *Membership & wallet* and a *Complete payment*
+  button; staff get *Email payment link* on the member page.
+- An applicant who signs in before proving their email is sent back to the
+  verification step with a fresh code.
+- **Tested against `e2e/fake-stripe.mjs`, not the real Stripe API** — 23
+  browser checks (return path, webhook-only path, bad signature, amount
+  mismatch, double payment, 8 webhooks at once). One real test-mode payment is
+  still required before go-live.
+- Direct Debit instalments are hidden while Stripe is on (still simulated).
+
+## 2026-11-30 — Integrity foundation (stage 2 of the hardening plan)
+
+ADR-0034, full note: [[integrity]]. Proven by `yarn test:integrity` (25 checks
+of simultaneous requests) and 51 scripted-browser checks against a production
+build.
+
+- **Each payment, collection, approval and signature happens once.** They now
+  take a row lock, check state under it, and write ledger + status + audit in
+  one transaction (`atomic()` in `src/server/tx.ts`); email and other side
+  effects run after commit. Before: a double-click could charge and activate
+  twice, and the scheduler and a staff member could both take an instalment.
+- **Migration `integrity_foundation`** (additive): append-only triggers on
+  `LedgerEntry` / `AuditLog` (previously created only by the demo seed), unique
+  `(membershipId, instalmentNo)`, price snapshot on `Membership`, signing
+  evidence on `Contract`, `PaymentPlan.totalMinor`, tables `Session`,
+  `PasswordReset`, `RateLimit`, `JobLease`, and indexes on the hot queries.
+- **The fee signed is the fee charged**, and it is printed in the contract.
+  Direct Debit uses the same total as card (it ignored discounts) and its
+  instalments now sum to it exactly (they over-collected by up to 5p).
+- **Sessions are stored** — sign-out, password reset and erasure end them at
+  once. **Everyone is signed out once by this deploy** (old cookies carry no
+  session id).
+- **Password reset** — `/forgot-password`, `/reset-password/[token]`.
+- **Rate limits in Postgres**, replacing two in-memory maps that did nothing on
+  serverless: sign-in, email codes, reset requests, Companies House preview,
+  the assistant (which also no longer trusts a client-sent forwarding header
+  or lets one visitor write into another's conversation).
+- **Scheduler** holds a lease row instead of a 10-minute transaction; a plan
+  whose membership has ended is cancelled rather than charged.
+- **Erasure** now also ends applications in flight, cancels Direct Debit
+  plans, removes the public profile and signs the person out.
+- **Every env var goes through `src/env.ts`** and is in `.env.example`;
+  `yarn verify` is down from 4 expected FAILs to 3.
+- A manual refund can no longer exceed what the member has paid; one manual
+  ledger entry is capped at £100,000.
+
+**Trap worth remembering:** `src/instrumentation.ts` must read
+`process.env.NEXT_RUNTIME` literally. Next replaces it at build time and drops
+the Node-only branch from the Edge bundle; reading it through `env.ts` pulled
+`crypto` into the Edge build ("Ecmascript file had an error").
+
+## 2026-11-30 — Security patch (stage 1 of the hardening plan)
+
+Found by a four-part audit of the live platform; each fix was exercised against
+a production build with a scripted browser (32 checks) before commit. ADR-0033.
+
+- **Account takeover closed.** The public join form reused any existing account
+  found by email and then issued a session with that account's role — an
+  admin's address was enough to become admin. A session is now issued only for
+  an account the request itself created; an existing email must already be
+  signed in. `startEnrolment` refuses any non-member account outright.
+- **Enrolment steps need a claim, not a link.** `/verify-email`, `/sign`, `/pay`,
+  `/status` and their actions (resend/confirm code, sign, pay by card, pay by
+  Direct Debit) now require the applicant, the staff member who enrolled them,
+  or an admin — `src/server/enrolment-access.ts`. Signed-out visitors go to
+  `/login?next=…` and come back; `next` only accepts an enrolment step.
+- **Contract HTML is escaped.** The applicant's name went raw into `docHtml`,
+  which admins open. Contracts created *before* this date are not rewritten —
+  check `Contract."docHtml"` for `<script`/`onerror` before trusting old rows.
+- **Uploads are private per record and typed.** `/api/files` checked sign-in
+  only; it now authorises by the record the file belongs to
+  (`src/server/file-access.ts`). `saveUpload` takes a kind with an extension
+  allow-list and checks the file's leading bytes (no SVG/HTML). Both file
+  routes send an explicit `Content-Type`, `nosniff` and a sandbox CSP; keys are
+  validated and the path check no longer matches sibling directories.
+- **`next` 16.3.7 → 16.4.6, `zod` → 4.6.7** — `yarn audit` reported two critical
+  advisories against 16.3.7.
+- The demo seeds refuse to run when `NODE_ENV`/`VERCEL_ENV` is `production`;
+  `proxy.ts` no longer accepts the `dev-secret` fallback in production;
+  `/storage/` is git-ignored.
+
+**Not in this patch (still open):** payments and e-signature remain simulated,
+so a signed-in applicant can still activate without paying; the append-only
+triggers still exist only in the seed; email codes have no attempt limit;
+sessions cannot be revoked. These are stages 2–4.
 
 ## 2026-10-12 (assistant)
 

@@ -136,7 +136,7 @@ export default async function AssistantAdminPage() {
                 {s.messages.map((m) => (
                   <div key={m.id} className="mt-2">
                     <p className={m.role === "user" ? "text-ivory-50" : "text-ivory-200"}>
-                      <span className="mr-2 font-mono text-[10px] uppercase text-gold-400">{m.role === "user" ? "Q" : "A"}</span>
+                      <span className="mr-2 font-mono text-[10px] uppercase text-accent">{m.role === "user" ? "Q" : "A"}</span>
                       {m.content.length > 400 ? `${m.content.slice(0, 400)}…` : m.content || "(no answer)"}
                     </p>
                     {m.feedback != null && <p className="mt-1 text-xs">{m.feedback > 0 ? <Badge tone="green">Helpful</Badge> : <Badge tone="red">Not helpful</Badge>}</p>}

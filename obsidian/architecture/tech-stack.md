@@ -12,7 +12,7 @@ Package name: `next16-claude-starter` · version `0.1.0` · private.
 
 | Package | Version | Role |
 |---------|---------|------|
-| `next` | `16.3.7` | App Router framework. ⚠️ See warning below. |
+| `next` | `16.4.6` | App Router framework. ⚠️ See warning below. |
 | `react` / `react-dom` | `19.3.0` | UI runtime |
 | `typescript` | `^5` | Type system — `any` is banned |
 
@@ -64,7 +64,9 @@ Local DB: the `membership-db` Postgres container on `127.0.0.1:5434`.
 | `lenis` | `^1.3.26` | Smooth scrolling |
 | `zustand` | `^5.0.15` | Lightweight global state (scroll store) |
 | `resize-observer-polyfill` | `^1.5.1` | ResizeObserver fallback for animation hooks |
-| `zod` | `^4.6.5` | Schema validation — env (`src/env.ts`) + API payloads. See [[api-architecture]] |
+| `@vercel/blob` | `^2.9.0` | Vercel Blob SDK — permanent storage for uploads on Vercel. Server-only (`src/server/storage.ts`). See [[file-storage]] |
+| `stripe` | `^23.2.0` | Stripe's server SDK — Checkout Sessions and webhook signature checks. Server-only (`src/server/payments/stripe.ts`). See [[payments-stripe]] |
+| `zod` | `^4.6.7` | Schema validation — env (`src/env.ts`) + API payloads. See [[api-architecture]] |
 
 See [[smooth-scroll]] and [[data-flow]].
 
@@ -125,7 +127,7 @@ only when a project needs them (ADR-0020):
 
 > [!note] Payload compatibility — verified 2026-10-07
 > The kits are proven on Payload **3.89** (`next >=16.2.6 <17`; 3.90 wants
-> ≥ 16.3.3). The starter is on `16.3.7`. Pin every `@payloadcms/*` + `payload` to
+> ≥ 16.3.3). This project is on `16.4.6`. Pin every `@payloadcms/*` + `payload` to
 > one exact version, and run the Payload CLI on **Node ≥ 22** (on 20.17 it exits
 > 0 and does nothing). Re-check when either side moves.
 

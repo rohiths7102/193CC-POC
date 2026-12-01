@@ -7,7 +7,7 @@ import { gbp, ukDate, titleCase } from "@/lib/utils";
 import { GlassCard, Badge, Table, Td, STATUS_TONE, Avatar, LinkButton, Button } from "@/components/ui";
 import { PageFx, ProgressRing } from "@/components/motion";
 import { ReasonForm, AssignMentorForm, EraseMemberForm } from "@/components/forms";
-import { collectInstalmentAction, endAssignmentAction } from "@/server/actions/staff";
+import { collectInstalmentAction, endAssignmentAction, sendPaymentLinkAction } from "@/server/actions/staff";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
         {/* Wallet + override */}
         <GlassCard strong className="p-7">
           <div className="flex items-center gap-2.5">
-            <Crown className="h-5 w-5 text-gold-400" />
+            <Crown className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg text-ivory-50">Credit wallet & Major Event</h2>
           </div>
           <div className="mt-5 flex items-center gap-6">
@@ -94,11 +94,18 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
                     </p>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {m.contract && <LinkButton href={`/portal/membership/contract/${m.id}`} variant="ghost" size="sm">Contract</LinkButton>}
+                  {m.status === "AWAITING_PAYMENT" && (
+                    <form action={sendPaymentLinkAction}>
+                      <input type="hidden" name="membershipId" value={m.id} />
+                      <Button size="sm" variant="dark">Email payment link</Button>
+                    </form>
+                  )}
                   {m.paymentPlan && m.paymentPlan.status === "ACTIVE" && (
                     <form action={collectInstalmentAction}>
                       <input type="hidden" name="membershipId" value={m.id} />
+                      <input type="hidden" name="instalment" value={m.paymentPlan.collected + 1} />
                       <Button size="sm" variant="dark">Collect next instalment</Button>
                     </form>
                   )}

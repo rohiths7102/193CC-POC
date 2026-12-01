@@ -9,7 +9,9 @@ import { EventFilm } from "@/components/showcase";
 import { ChamberLight } from "@/components/magazine/motion";
 import { FaqBlock } from "@/components/editorial";
 
-export const dynamic = "force-dynamic";
+// Served from cache and rebuilt at most every 5 minutes; staff changes to
+// the membership tiers refresh it at once (revalidatePublic in src/server/actions/staff.ts).
+export const revalidate = 300;
 
 export const metadata = {
   title: "Choose Your Membership — Tiers & Fees",
@@ -23,14 +25,14 @@ export default async function JoinIndex() {
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="relative isolate mx-auto w-full max-w-6xl flex-1 px-6 py-16">
+    <main id="main" className="relative isolate mx-auto w-full max-w-6xl flex-1 px-6 py-16">
       <ChamberLight at="right" />
       <div className="grid gap-12 lg:grid-cols-12">
       <div className="lg:col-span-7">
       <Link href="/" className="-mx-2 inline-flex min-h-11 items-center gap-2 px-2 text-sm text-mist hover:text-ivory-100 lg:min-h-0">
         <ArrowLeft className="h-4 w-4" /> Back to site
       </Link>
-      <Reveal>
+      <Reveal immediate>
         <h1 className="mt-6 font-headline text-[clamp(2.6rem,6vw,4.5rem)] leading-[1.02] text-ivory-50">Choose your <em className="text-gilt">membership.</em></h1>
         <p className="mt-4 text-lg text-mist">Contract first, payment second, access instantly after both.</p>
       </Reveal>
@@ -49,7 +51,7 @@ export default async function JoinIndex() {
                 </div>
                 <div className="flex shrink-0 items-center gap-5">
                   <p className="font-headline text-3xl text-gold-grad">{gbp(p.priceMinor)}</p>
-                  <ArrowRight className="h-5 w-5 text-gold-500" />
+                  <ArrowRight className="h-5 w-5 text-accent" />
                 </div>
               </GlassCard>
             </Link>

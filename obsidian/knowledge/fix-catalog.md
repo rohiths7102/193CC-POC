@@ -34,6 +34,22 @@ Entry shape: **Symptom** (how you recognise it) · **Cause** · **Fix** ·
 
 ## 1. LCP and load
 
+### Don't put the page's first heading inside a reveal that starts hidden
+- **Symptom:** mobile LCP ~4.7 s on a text page whose LCP element is the `<h1>`;
+  LCP breakdown is ~90 % *render delay*, load time 0. Observed LCP on the same
+  run is under 1 s — the simulation is charging the scripts that have to run
+  before the heading becomes visible.
+- **Cause:** `Reveal` (`src/components/motion.tsx`, framer-motion) serialises
+  `initial={{ opacity: 0 }}` into the server's HTML, so the heading is invisible
+  until hydration.
+- **Fix:** `<Reveal immediate>` on the first block of the page — it renders in
+  place. Reveals further down are unaffected.
+- **Evidence:** 1 site (193 CC), mobile, 3 runs each, local production build.
+  `/join` LCP 4762 → 3635 ms, perf 80 → 86. `/gallery` LCP 4757 → 4027 ms,
+  perf 80 → 85. Desktop unchanged (99). Counter-case: `/` — its LCP is the hero
+  image, which is not in a reveal; no change there.
+- **Status:** observed.
+
 ### Serve the LCP copy at rest under an opaque curtain, then replay its entrance
 - **Symptom:** the LCP element is hero copy whose spring/text engine
   server-renders its hidden start state (opacity 0, blur); LCP lands when the

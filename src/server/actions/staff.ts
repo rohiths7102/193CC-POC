@@ -4,8 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/auth";
-import { manualUnlock } from "@/server/wallet";
-import { credit } from "@/server/wallet";
+import { manualUnlock, credit } from "@/server/wallet";
+import { atomic, lockUser } from "@/server/tx";
+import { rateLimit } from "@/server/rate-limit";
+import { notify } from "@/server/notify";
+import { appUrl } from "@/lib/app-url";
+import { inviteStaff, purgeDemoData, setStaffActive } from "@/server/go-live";
+import type { Role } from "@prisma/client";
 import { confirmApplication, cancelApplication } from "@/server/summit";
 import { startEnrolment, collectNextInstalment, verifyMembership } from "@/server/enrolment";
 import { audit } from "@/server/audit";
@@ -13,15 +18,24 @@ import { sendMail } from "@/server/mail";
 import { checkCompany } from "@/server/companies-house";
 import type { ArticleStatus, LeadStage, VideoStatus } from "@prisma/client";
 
+/** The cached marketing pages that show prices, the Summit and its places. */
+function revalidatePublic() {
+  for (const p of ["/", "/summit", "/join", "/events/house-of-lords"]) revalidatePath(p);
+}
+
 // ── Admin: wallet & unlock overrides (reason mandatory, audited) ──
 export async function manualUnlockAction(_prev: { error?: string } | undefined, formData: FormData) {
   const admin = await requireUser("manage_all_memberships");
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required — it is written to the audit log." };
-  await manualUnlock({
-    adminId: admin.id, adminName: admin.name,
-    userId: String(formData.get("userId")), benefitKey: "main_event_delegate", reason,
-  });
+  try {
+    await manualUnlock({
+      adminId: admin.id, adminName: admin.name,
+      userId: String(formData.get("userId")), benefitKey: "main_event_delegate", reason,
+    });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not unlock that benefit." };
+  }
   revalidatePath("/portal/admin/members");
   return {};
 }
@@ -32,31 +46,75 @@ export async function manualCreditAction(_prev: { error?: string } | undefined, 
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required for manual ledger entries." };
   if (!Number.isFinite(amountMinor) || amountMinor === 0) return { error: "Enter a non-zero amount." };
-  await credit({
-    userId: String(formData.get("userId")),
-    type: amountMinor > 0 ? "ADJUSTMENT" : "REFUND",
-    amountMinor, provider: "MANUAL", reason, createdById: admin.id,
+  // One manual entry never exceeds £100,000 — a typo guard, and well inside
+  // what the integer column can hold.
+  if (Math.abs(amountMinor) > 10_000_000) return { error: "A single manual entry is limited to £100,000." };
+  const userId = String(formData.get("userId"));
+  if (!(await db.user.findUnique({ where: { id: userId }, select: { id: true } }))) return { error: "Member not found." };
+
+  // Ledger row and its audit row commit together. A refund is checked, under
+  // the member's lock, against what the ledger says they have actually paid.
+  const refused = await atomic(async (tx, after) => {
+    await lockUser(tx, userId);
+    if (amountMinor < 0) {
+      const paid = await tx.ledgerEntry.aggregate({ where: { userId }, _sum: { amountMinor: true } });
+      if ((paid._sum.amountMinor ?? 0) + amountMinor < 0) {
+        return `A refund cannot exceed what this member has paid (£${((paid._sum.amountMinor ?? 0) / 100).toFixed(2)}).`;
+      }
+    }
+    await credit(tx, after, {
+      userId, type: amountMinor > 0 ? "ADJUSTMENT" : "REFUND",
+      amountMinor, provider: "MANUAL", reason, createdById: admin.id,
+    });
+    await audit({
+      actorId: admin.id, actorName: admin.name, action: "ledger.manual",
+      entityType: "User", entityId: userId, after: { amountMinor }, reason,
+    }, tx);
+    return null;
   });
-  await audit({
-    actorId: admin.id, actorName: admin.name, action: "ledger.manual",
-    entityType: "User", entityId: String(formData.get("userId")),
-    after: { amountMinor }, reason,
-  });
+  if (refused) return { error: refused };
   revalidatePath("/portal/admin/payments");
   return {};
 }
 
 export async function collectInstalmentAction(formData: FormData) {
   const actor = await requireUser("manage_all_memberships");
-  await collectNextInstalment(String(formData.get("membershipId")), { id: actor.id, name: actor.name });
+  // The button names the instalment it was drawn for, so a double-click (or
+  // a stale page) collects that one instalment once, not the next one too.
+  const instalment = Number(formData.get("instalment"));
+  await collectNextInstalment(String(formData.get("membershipId")), {
+    actor: { id: actor.id, name: actor.name },
+    ...(Number.isInteger(instalment) && instalment > 0 ? { instalment } : {}),
+  });
   revalidatePath("/portal/admin/payments");
   revalidatePath("/portal/admin/members");
+}
+
+/** Email a member the link to pay for a signed-but-unpaid membership. The
+ *  link opens their own payment page once they are signed in. */
+export async function sendPaymentLinkAction(formData: FormData) {
+  const actor = await requireUser("manage_all_memberships");
+  const membershipId = String(formData.get("membershipId"));
+  const m = await db.membership.findUnique({ where: { id: membershipId }, include: { user: true, product: true } });
+  if (!m || m.status !== "AWAITING_PAYMENT") return;
+  // At most one reminder an hour per membership, whoever clicks.
+  if (!(await rateLimit("pay-link", membershipId, 1, 3600)).ok) return;
+  await sendMail(m.user.email, `Complete your ${m.product.name} payment`,
+    `Hello ${m.user.name}, your agreement is signed and your membership is one step from active. ` +
+    `Pay securely online here: ${appUrl()}/pay/${m.id} — you will be asked to sign in first. ` +
+    `If you have forgotten your password, use "Forgot your password?" on the sign-in page.`);
+  await audit({
+    actorId: actor.id, actorName: actor.name, action: "payment.link_sent",
+    entityType: "Membership", entityId: m.id, after: { member: m.user.name },
+  });
+  revalidatePath(`/portal/admin/members/${m.userId}`);
 }
 
 // ── Admin/Sales: summit console ──
 export async function confirmSlotAction(formData: FormData) {
   const actor = await requireUser("approve_intent_waitlist");
   await confirmApplication(String(formData.get("applicationId")), { id: actor.id, name: actor.name });
+  revalidatePublic();
   revalidatePath("/portal/admin/summit");
 }
 
@@ -65,6 +123,7 @@ export async function cancelSlotAction(_prev: { error?: string } | undefined, fo
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) return { error: "A reason is required to cancel a slot." };
   await cancelApplication(String(formData.get("applicationId")), { id: actor.id, name: actor.name }, reason);
+  revalidatePublic();
   revalidatePath("/portal/admin/summit");
   return {};
 }
@@ -88,6 +147,10 @@ export async function reviewArticleAction(formData: FormData) {
   await audit({
     actorId: admin.id, actorName: admin.name, action: `article.${decision.toLowerCase()}`,
     entityType: "Article", entityId: id, after: { title: article.title }, reason: note || undefined,
+  });
+  await notify(article.memberId, {
+    kind: "content", title: `Your article is ${decision.replace("_", " ").toLowerCase()}`,
+    body: note || undefined, href: "/portal/content",
   });
   await sendMail(article.member.email, `Your article is ${decision.replace("_", " ").toLowerCase()}`,
     `"${article.title}" — status updated to ${decision.replace("_", " ").toLowerCase()}.${note ? ` Reviewer note: ${note}` : ""}`);
@@ -235,6 +298,7 @@ export async function createSummitAction(_prev: { error?: string } | undefined, 
     entityType: "Event", entityId: event.id, after: { name, venue, capacity },
   });
   revalidatePath("/portal/admin/summit");
+  revalidatePublic();
   return {};
 }
 
@@ -257,9 +321,23 @@ export async function eraseMemberAction(_prev: { error?: string } | undefined, f
         company: null,
         passwordHash: "erased",
         status: "SUSPENDED",
+        // The public profile and any pending email code go with the identity.
+        profilePublic: false, profileSlug: null, profileBio: null, logoPath: null, photoPath: null,
+        emailCode: null, emailCodeExpires: null,
       },
     }),
-    db.membership.updateMany({ where: { userId, status: "ACTIVE" }, data: { status: "CANCELLED" } }),
+    // Every membership still in play ends, and so does any Direct Debit plan:
+    // an erased person is never billed again.
+    db.membership.updateMany({
+      where: { userId, status: { in: ["DRAFT", "AWAITING_SIGNATURE", "AWAITING_PAYMENT", "PENDING_VERIFICATION", "ACTIVE"] } },
+      data: { status: "CANCELLED" },
+    }),
+    db.paymentPlan.updateMany({
+      where: { membership: { userId }, status: { in: ["ACTIVE", "AT_RISK"] } },
+      data: { status: "CANCELLED", nextCollectionAt: null },
+    }),
+    db.session.deleteMany({ where: { userId } }),
+    db.passwordReset.deleteMany({ where: { userId } }),
     // Contracts + append-only ledger are retained under legal-obligation basis
     // (financial records); identity fields above are gone.
     db.pitch.deleteMany({ where: { memberId: userId } }),
@@ -331,6 +409,7 @@ export async function updatePriceAction(_prev: { error?: string } | undefined, f
     before: { priceMinor: before.priceMinor }, after: { priceMinor: price },
   });
   revalidatePath("/portal/admin/settings");
+  revalidatePublic();
   return {};
 }
 
@@ -360,13 +439,22 @@ export async function saveLeadAction(_prev: { error?: string } | undefined, form
 export async function manualEnrolAction(_prev: { error?: string } | undefined, formData: FormData) {
   const rep = await requireUser("enrol_members");
   const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const productCode = String(formData.get("productCode"));
   if (!name || !email) return { error: "Name and email are required." };
-  const { membershipId, userId } = await startEnrolment({
-    name, email, company: String(formData.get("company") ?? "") || undefined,
-    productCode, via: "MANUAL", salesRepId: rep.id,
-  });
+  if (name.length > 120 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Enter a valid name and email address." };
+  }
+  let started: { membershipId: string; userId: string };
+  try {
+    started = await startEnrolment({
+      name, email, company: String(formData.get("company") ?? "").trim().slice(0, 160) || undefined,
+      productCode, via: "MANUAL", salesRepId: rep.id,
+    });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not start enrolment." };
+  }
+  const { membershipId, userId } = started;
   // Same gates as online: the member's email must be proven before signature.
   // Issue the code now and land on the verify step — in demo mode the verify
   // page shows the code inline to the enrolling staff member (role-gated),
@@ -435,4 +523,45 @@ export async function saveSettingAction(formData: FormData) {
     after: { value },
   });
   revalidatePath("/portal/admin/settings");
+}
+
+// ── Admin: staff accounts & go-live ──
+
+/** Invite a member of staff. The link is also returned so the admin can pass
+ *  it on by hand while mail delivery is not configured. */
+export async function inviteStaffAction(_prev: { error?: string; link?: string; email?: string } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  const email = String(formData.get("email") ?? "");
+  const result = await inviteStaff(admin, email, String(formData.get("name") ?? ""), String(formData.get("role") ?? "") as Role);
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/portal/admin/settings");
+  return { link: result.link, email: email.toLowerCase().trim() };
+}
+
+export async function setStaffActiveAction(_prev: { error?: string } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  const result = await setStaffActive(admin, String(formData.get("userId")), formData.get("active") === "true");
+  if (result.error) return { error: result.error };
+  revalidatePath("/portal/admin/settings");
+  return {};
+}
+
+/** Remove every demo account and its data. The admin must type the phrase —
+ *  this cannot be undone. */
+export async function purgeDemoDataAction(_prev: { error?: string; done?: boolean; accounts?: number } | undefined, formData: FormData) {
+  const admin = await requireUser("configure_system");
+  if (String(formData.get("confirm") ?? "").trim() !== "REMOVE DEMO DATA") {
+    return { error: "Type REMOVE DEMO DATA exactly to confirm." };
+  }
+  let result: Awaited<ReturnType<typeof purgeDemoData>>;
+  try {
+    result = await purgeDemoData(admin);
+  } catch (e) {
+    console.error("[go-live] purge failed", e);
+    return { error: "Nothing was removed — the clean-up failed and was rolled back. Check the server log." };
+  }
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/portal/admin", "layout");
+  revalidatePath("/", "layout");
+  return { done: true, accounts: result.removed.accounts ?? 0 };
 }

@@ -42,7 +42,7 @@ export default async function NewsPage() {
                   <div className="flex items-center gap-3">
                     <Avatar name={a.member.company ?? a.member.name} />
                     <div>
-                      <p className="text-xs uppercase tracking-widest text-gold-400">{a.member.company ?? a.member.name}</p>
+                      <p className="text-xs uppercase tracking-widest text-accent">{a.member.company ?? a.member.name}</p>
                       <h2 className="font-display text-xl text-ivory-50">{a.title}</h2>
                     </div>
                     <span className="ml-auto text-xs text-mist">{ukDate(a.publishedAt)}</span>
@@ -56,7 +56,7 @@ export default async function NewsPage() {
 
         <GlassCard className="h-fit p-6">
           <div className="flex items-center gap-2.5">
-            <CalendarDays className="h-5 w-5 text-gold-400" />
+            <CalendarDays className="h-5 w-5 text-accent" />
             <h2 className="font-display text-lg text-ivory-50">Calendar</h2>
           </div>
           <ul className="mt-5 space-y-4">
@@ -65,7 +65,7 @@ export default async function NewsPage() {
                 <Badge tone={e.kind === "MAIN_EVENT" ? "gold" : "blue"}>{e.kind === "MAIN_EVENT" ? "Major Event" : "Summit"}</Badge>
                 <p className="mt-2 text-sm font-medium text-ivory-50">{e.name}</p>
                 <p className="text-xs text-mist">{e.venue}</p>
-                <p className="mt-1 text-xs text-gold-300">{ukDate(e.startsAt, true)}</p>
+                <p className="mt-1 text-xs text-accent">{ukDate(e.startsAt, true)}</p>
               </li>
             ))}
           </ul>

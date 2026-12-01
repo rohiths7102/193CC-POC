@@ -194,6 +194,25 @@ async component must mirror its final layout with one of these
 > `components/ui/` (design-system primitives) does not exist yet — create it when
 > the first primitive is added. See [[folder-structure]].
 
+## Page beacon — `page-beacon.tsx`
+
+`<PageBeacon />` — mounted once in the root layout. Posts each public page view
+to `/api/track` (cookieless; skips the portal, Do Not Track and Global Privacy
+Control). Renders nothing. See [[activity-notifications]].
+
+## Outside `common/` (project components)
+
+- **Gallery** — `src/components/gallery/`: `GalleryGrid` (grid + lightbox),
+  `GalleryUploader` (browser-side resize + batched upload), `AlbumForm`,
+  `AddVideoForm`, `ItemTextForm`. See [[gallery]].
+- **`Reveal immediate`** — `src/components/motion.tsx`: renders the first block
+  of a page in place instead of hidden-until-hydration. See [[fix-catalog]].
+- **Account pages** — `src/views/auth/auth-shell.tsx` (`AuthShell`), with
+  `ForgotPasswordForm` / `ResetPasswordForm` in `src/components/forms.tsx`.
+- **Admin** — `src/views/admin/go-live.tsx` (`GoLivePanel`),
+  `src/views/admin/activity.tsx` (`ActivityView`),
+  `src/views/portal/notifications.tsx` (`NotificationsView`).
+
 ## Related
 
 [[component-conventions]] · [[components/animation-springs]]

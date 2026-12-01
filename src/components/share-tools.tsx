@@ -34,7 +34,7 @@ export function ShareTools({ url, name }: { url: string; name: string }) {
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button onClick={copy}
-          className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-gold-400 to-gold-600 px-4 py-2 text-sm font-medium text-ink-950 hover:shadow-glow">
+          className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-sm bg-chamber font-medium uppercase tracking-[0.14em] text-xs text-ivory-50 ring-1 ring-inset ring-ivory-50/10 transition-colors duration-[var(--duration-quick)] ease-editorial hover:bg-accent-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? "Copied!" : "Copy link"}
         </button>
@@ -58,7 +58,7 @@ export function ShareTools({ url, name }: { url: string; name: string }) {
               Print it on your Summit stand, banner or business cards — scans straight to your public page.
             </p>
             <a href={qr} download="consortium-profile-qr.png"
-              className="mt-2 inline-flex items-center gap-1.5 text-xs text-gold-300 underline underline-offset-2">
+              className="mt-2 inline-flex items-center gap-1.5 text-xs text-accent underline underline-offset-2">
               <Download className="h-3.5 w-3.5" /> Download PNG
             </a>
           </div>

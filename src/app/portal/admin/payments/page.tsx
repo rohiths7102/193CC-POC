@@ -31,7 +31,7 @@ export default async function AdminPayments() {
         <Table head={["Member", "Product", "Progress", "Instalment", "Next collection", "Status", ""]}>
           {plans.map((p) => (
             <tr key={p.id}>
-              <Td><Link href={`/portal/admin/members/${p.membership.user.id}`} className="text-ivory-50 hover:text-gold-300">{p.membership.user.name}</Link></Td>
+              <Td><Link href={`/portal/admin/members/${p.membership.user.id}`} className="text-ivory-50 hover:text-accent">{p.membership.user.name}</Link></Td>
               <Td>{p.membership.product.name}</Td>
               <Td>
                 <div className="flex items-center gap-2">
@@ -48,6 +48,7 @@ export default async function AdminPayments() {
                 {p.status === "ACTIVE" && (
                   <form action={collectInstalmentAction}>
                     <input type="hidden" name="membershipId" value={p.membershipId} />
+                    <input type="hidden" name="instalment" value={p.collected + 1} />
                     <Button size="sm" variant="dark">Collect now</Button>
                   </form>
                 )}
@@ -63,7 +64,7 @@ export default async function AdminPayments() {
           {ledger.map((l) => (
             <tr key={l.id}>
               <Td className="text-xs">{ukDate(l.createdAt, true)}</Td>
-              <Td><Link href={`/portal/admin/members/${l.userId}`} className="text-ivory-50 hover:text-gold-300">{l.user.name}</Link></Td>
+              <Td><Link href={`/portal/admin/members/${l.userId}`} className="text-ivory-50 hover:text-accent">{l.user.name}</Link></Td>
               <Td><Badge tone={l.amountMinor < 0 ? "red" : "green"}>{titleCase(l.type)}</Badge></Td>
               <Td className="text-xs"><span className="block max-w-64 truncate" title={l.reason ?? undefined}>{l.reason ?? "—"}</span></Td>
               <Td className={l.amountMinor < 0 ? "text-red-300" : "text-ivory-50"}>{gbp(l.amountMinor)}</Td>

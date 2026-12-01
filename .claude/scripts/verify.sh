@@ -132,7 +132,7 @@ report FAIL "middleware.ts — Next.js 16 renamed it to proxy.ts" \
 
 report FAIL "secret read outside the server env accessor" \
   "Secrets are server-only via getServerEnv() — never NEXT_PUBLIC_, never process.env in a component." \
-  "$(APP 'process\.env\.' | grep -v 'src/env.ts' | grep -vE 'NEXT_PUBLIC_|NODE_ENV')"
+  "$(APP 'process\.env\.' | grep -v 'src/env.ts' | grep -vE 'NEXT_PUBLIC_|NODE_ENV|NEXT_RUNTIME')"
 
 echo "── Markup & a11y (hard rule #10) ─────────────────────────────"
 

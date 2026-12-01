@@ -53,7 +53,7 @@ export default async function JoinTier({ params }: { params: Promise<{ code: str
   return (
     <div className="flex min-h-svh flex-col">
     <PublicHeader />
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
+    <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
       <Link href="/join" className="-mx-2 inline-flex min-h-11 items-center gap-2 px-2 text-sm text-mist hover:text-ivory-100 lg:min-h-0">
         <ArrowLeft className="h-4 w-4" /> All memberships
       </Link>
@@ -61,7 +61,7 @@ export default async function JoinTier({ params }: { params: Promise<{ code: str
         <Steps current={1} />
       </div>
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
-        <Reveal>
+        <Reveal immediate>
           <div>
             <div className="flex items-center gap-3">
               <h1 className="font-display text-4xl text-ivory-50">{product.name}</h1>
@@ -75,7 +75,7 @@ export default async function JoinTier({ params }: { params: Promise<{ code: str
             <ul className="mt-8 space-y-3">
               {product.entitlements.map((e) => (
                 <li key={e.id} className="flex items-start gap-3 text-sm text-ivory-200">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   {entitlementLabel(e.key, e.params as Record<string, unknown> | null)}
                 </li>
               ))}

@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-svh flex-col">
       <PublicHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <main id="main" className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         <Crest size={56} className="opacity-80" />
         <h1 className="mt-8 font-display text-4xl text-ivory-50">This door isn&rsquo;t one of ours.</h1>
         <p className="mt-4 text-sm leading-7 text-mist">

@@ -191,8 +191,12 @@ If you are reaching past this list, you want `<Hover>` — see
 
 ## Typography
 
-Font: **Onest** (`next/font/google`), bound to `--font-onest` → `--font-sans`.
-Loaded in `src/app/layout.tsx` and exposed on `<body>` as `--font-onest`.
+Three families, loaded in `src/app/layout.tsx` with `next/font/google`:
+**Instrument Serif** (`--font-instrument-serif` → `font-headline`, `font-display`),
+**Geist** (`--font-geist` → `font-body`, `font-sans`) and **JetBrains Mono**
+(`--font-jetbrains-mono` → `font-mono`). Only the first two are preloaded.
+How each is used: "This project's look" below. (The starter shipped Onest;
+this project does not load it.)
 
 ## This project's look (193 CC) — ADR-0039
 
